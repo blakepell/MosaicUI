@@ -359,12 +359,19 @@ namespace Mosaic.UI.Wpf.Themes
                 dictionaries.Add(CreateDictionary(ThemeDictionaryUris.GetSystemColorsUri(Theme)));
             }
 
-            dictionaries.Add(CreateDictionary(ThemeDictionaryUris.GetThemeUri(Theme)));
+            var theme = CreateDictionary(ThemeDictionaryUris.GetThemeUri(Theme));
 
             if (Theme == MosaicThemeMode.Acrylic)
             {
-                dictionaries.Add(AcrylicBackdrop.Get(AcrylicImage, AcrylicSource).CreateResources());
+                // Elements look resources up again after each dictionary is added. The image's colors have to arrive
+                // together with the theme, or a brush that is read between the two keeps the fallback color.
+                var tints = theme;
+                theme = new ResourceDictionary();
+                theme.MergedDictionaries.Add(tints);
+                theme.MergedDictionaries.Add(AcrylicBackdrop.Get(AcrylicImage, AcrylicSource).CreateResources());
             }
+
+            dictionaries.Add(theme);
 
             dictionaries.Add(CreateDictionary(ThemeDictionaryUris.WindowChrome));
 

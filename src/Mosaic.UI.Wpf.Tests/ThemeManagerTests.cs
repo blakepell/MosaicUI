@@ -273,6 +273,39 @@ namespace Mosaic.UI.Wpf.Tests
         }
 
         [Fact]
+        public void Acrylic_Applies_Its_Image_Colors_In_One_Step()
+        {
+            RunSta(() =>
+            {
+                var manager = CreateManager(MosaicThemeMode.Light);
+                manager.AcrylicImage = CreateImage(Colors.Red);
+                var probe = new ColorProbe();
+                probe.Resources.MergedDictionaries.Add(manager);
+                probe.SetResourceReference(ColorProbe.ColorProperty, MosaicTheme.WindowBackgroundColor);
+                probe.Changes.Clear();
+
+                // A color that is visible halfway through the switch can stay in a brush that a control reads then.
+                manager.Theme = MosaicThemeMode.Acrylic;
+                Assert.Equal(new[] { (Color)manager[MosaicTheme.WindowBackgroundColor] }, probe.Changes.Distinct());
+
+                probe.Changes.Clear();
+                manager.AcrylicImage = CreateImage(Colors.Blue);
+                Assert.Equal(new[] { (Color)manager[MosaicTheme.WindowBackgroundColor] }, probe.Changes.Distinct());
+            });
+        }
+
+        /// <summary>
+        /// Records each value that a color resource has.
+        /// </summary>
+        private sealed class ColorProbe : FrameworkElement
+        {
+            public static readonly DependencyProperty ColorProperty = DependencyProperty.Register("Color", typeof(Color), typeof(ColorProbe),
+                new PropertyMetadata(default(Color), (d, e) => ((ColorProbe)d).Changes.Add((Color)e.NewValue)));
+
+            public List<Color> Changes { get; } = new();
+        }
+
+        [Fact]
         public void Acrylic_Controls_Are_Translucent_And_Popups_Are_Opaque()
         {
             RunSta(() =>
