@@ -122,6 +122,10 @@ For a complete wiring example, see `MosaicTemplateApp` in the repository.
 
 ![Music Vault Now Playing Screen](./docs/images/MusicVault.png)
 
+## Acrylic Theme
+
+![Acrylic Theme](./docs/images/AcrylicTheme.png)
+
 ## Architecture Blueprint
 
 See `docs/ARCHITECTURE_BLUEPRINT.md` for the control-library architecture, theming model, interoperability rules, accessibility baseline, and DX guidelines.
