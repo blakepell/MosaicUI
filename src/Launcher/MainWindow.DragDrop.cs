@@ -165,7 +165,7 @@ public partial class MainWindow
         // Tiles make room only when the pointer rests, so a tile does not run away while the pointer crosses its edge.
         if (drag.Intent.HasRested((grid, intent), ReorderDelay) && intent.Action == DropAction.Insert)
         {
-            Move(drag.Item, (ObservableCollection<LaunchItem>)grid.ItemsSource, intent.Index);
+            Move(drag.Item, (PinnedItemView)grid.ItemsSource, intent.Index);
         }
     }
 
@@ -174,6 +174,9 @@ public partial class MainWindow
         var grid = _viewModel.OpenFolder is null ? PinnedGrid : FolderGrid;
         return (grid, grid.GetIntent(Mouse.GetPosition(grid), drag.Item, _ => grid == PinnedGrid && !drag.Item.IsFolder));
     }
+
+    private static void Move(LaunchItem item, PinnedItemView view, int index) =>
+        Move(item, view.Source, view.SourceIndex(index));
 
     private static void Move(LaunchItem item, ObservableCollection<LaunchItem> items, int index)
     {
@@ -257,7 +260,7 @@ public partial class MainWindow
                 LauncherLibrary.Combine(_viewModel.Items, (LaunchItem)grid.Items[intent.Index]!, drag.Item);
                 break;
             case DropAction.Insert:
-                Move(drag.Item, (ObservableCollection<LaunchItem>)grid.ItemsSource, intent.Index);
+                Move(drag.Item, (PinnedItemView)grid.ItemsSource, intent.Index);
                 break;
         }
 
@@ -359,11 +362,13 @@ public partial class MainWindow
 
         var (grid, intent) = this.GetDropIntent(e);
         var isCombining = intent.Action == DropAction.Combine;
-        var parent = isCombining ? ((LaunchItem)grid.Items[intent.Index]!).Items : (ObservableCollection<LaunchItem>)grid.ItemsSource;
+        var view = (PinnedItemView)grid.ItemsSource;
+        var parent = isCombining ? ((LaunchItem)grid.Items[intent.Index]!).Items : view.Source;
+        var index = isCombining ? int.MaxValue : view.SourceIndex(intent.Index);
 
         // The program the files came from waits until this method returns, so no question can be asked before then.
         await Dispatcher.Yield(DispatcherPriority.Background);
-        var added = await this.AddItemsAsync(items, parent, isCombining ? int.MaxValue : intent.Index);
+        var added = await this.AddItemsAsync(items, parent, index);
 
         if (added.Count > 0)
         {

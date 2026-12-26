@@ -172,7 +172,7 @@ public static class LauncherLibrary
     }
 
     /// <summary>
-    /// Finds items by name or alias, best match first. Items in folders are included, and folders themselves are not.
+    /// Finds items by name or alias, including folder contents and folders hidden from the grid.
     /// </summary>
     public static IReadOnlyList<LaunchItem> Search(IEnumerable<LaunchItem> root, string? query) => Search(root, query, out _);
 
@@ -194,7 +194,19 @@ public static class LauncherLibrary
             return [];
         }
 
-        var items = GetLaunchable(root).ToList();
+        var items = new List<LaunchItem>();
+        foreach (var item in root)
+        {
+            if (!item.IsFolder || !item.Pinned)
+            {
+                items.Add(item);
+            }
+
+            if (item.IsFolder)
+            {
+                items.AddRange(item.Items);
+            }
+        }
 
         // With scripts named "kb" and "kb add", "kb add test" most likely means the second one.
         var named = scripts = items.Where(x => GetArguments(x, text) is not null)
@@ -214,7 +226,13 @@ public static class LauncherLibrary
         }
 
         // An item with exactly the typed name or alias comes first, even when a script's name is the start of it.
-        return results.OrderByDescending(x => x.EditTarget is null && IsNamed(x, query)).ToList();
+        var ranked = results.OrderByDescending(x => x.EditTarget is null && IsNamed(x, query)).ToList();
+        if (query[0] == '/')
+        {
+            BuiltInCommands.AddMatches(ranked, query);
+        }
+
+        return ranked;
     }
 
     /// <summary>

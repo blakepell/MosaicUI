@@ -41,7 +41,12 @@ public enum LaunchItemKind
     /// <summary>
     /// The launcher's own command that edits an item. It is only a search result and is never saved.
     /// </summary>
-    EditCommand
+    EditCommand,
+
+    /// <summary>
+    /// A reusable command supplied by the launcher and shown only in search.
+    /// </summary>
+    BuiltInCommand
 }
 
 /// <summary>
@@ -65,6 +70,7 @@ public sealed class LaunchItem : ObservableObject
     private ImageSource? _icon;
     private bool _iconRequested;
     private int _iconVersion;
+    private PinnedItemView? _pinnedItems;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LaunchItem"/> class.
@@ -86,6 +92,14 @@ public sealed class LaunchItem : ObservableObject
             }
         }
     }
+
+    /// <summary>
+    /// Shows this item as a tile. Older settings omitted this flag and showed every item.
+    /// </summary>
+    public bool Pinned { get; set => this.SetProperty(ref field, value); } = true;
+
+    [JsonIgnore]
+    internal IBuiltInCommand? Command { get; init; }
 
     public string Name
     {
@@ -221,6 +235,7 @@ public sealed class LaunchItem : ObservableObject
                 field.CollectionChanged -= this.Items_OnCollectionChanged;
             }
 
+            _pinnedItems = null;
             field = value ?? [];
             field.CollectionChanged += this.Items_OnCollectionChanged;
             this.Items_OnCollectionChanged(null, null);
@@ -242,6 +257,8 @@ public sealed class LaunchItem : ObservableObject
     [JsonIgnore]
     public string Description => this.Kind switch
     {
+        LaunchItemKind.BuiltInCommand => this.Command?.Description ?? "",
+        LaunchItemKind.Folder => "Open folder",
         LaunchItemKind.Script => ScriptArguments.IsUsedBy(this.Script) ? "Script. Press Tab to type arguments." : "Script",
         LaunchItemKind.EditCommand => this.EditTarget?.Kind switch
         {
@@ -260,7 +277,17 @@ public sealed class LaunchItem : ObservableObject
     /// Gets the items whose icons are drawn on a folder's tile.
     /// </summary>
     [JsonIgnore]
-    public IReadOnlyList<LaunchItem> PreviewItems => this.Items.Take(PreviewCount).ToList();
+    public IReadOnlyList<LaunchItem> PreviewItems => this.Items.Where(x => x.Pinned).Take(PreviewCount).ToList();
+
+    // Reuse the view because it subscribes to the folder's collection until that collection is released.
+    [JsonIgnore]
+    internal PinnedItemView PinnedItems => _pinnedItems ??= new PinnedItemView(this.Items);
+
+    internal void RefreshPinnedItems()
+    {
+        _pinnedItems?.Refresh();
+        this.OnPropertyChanged(nameof(this.PreviewItems));
+    }
 
     /// <summary>
     /// Gets the item's name and a short description of how it was used.
@@ -301,7 +328,11 @@ public sealed class LaunchItem : ObservableObject
     {
         get
         {
-            // Every search creates new commands, whose icon would flicker if it loaded in the background.
+            if (this.Command is { } command)
+            {
+                return _icon ??= IconService.LoadAsset(command.IconFile);
+            }
+
             if (this.Kind == LaunchItemKind.EditCommand)
             {
                 return IconService.EditIcon;
@@ -356,6 +387,7 @@ public sealed class LaunchItem : ObservableObject
     {
         var targetChanged = this.Target != draft.Target || this.IconLocation != draft.IconLocation;
         this.Kind = draft.Kind;
+        this.Pinned = draft.Pinned;
         this.Name = draft.Name;
         this.Alias = draft.Alias;
         this.MacroKey = draft.MacroKey;

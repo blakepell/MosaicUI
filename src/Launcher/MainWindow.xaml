@@ -117,7 +117,7 @@
                         Margin="24,2,24,0"
                         AutomationProperties.Name="Pinned items"
                         ButtonBase.Click="Tile_OnClick"
-                        ItemsSource="{Binding Items}"
+                        ItemsSource="{Binding PinnedItems}"
                         PreviewKeyDown="Tile_OnPreviewKeyDown"
                         PreviewMouseLeftButtonDown="Tile_OnPreviewMouseLeftButtonDown"
                         PreviewMouseMove="Tile_OnPreviewMouseMove"
@@ -132,7 +132,7 @@
                             <Style TargetType="StackPanel">
                                 <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Items.Count}" Value="0">
+                                    <DataTrigger Binding="{Binding PinnedItems.Count}" Value="0">
                                         <Setter Property="Visibility" Value="Visible" />
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -150,7 +150,7 @@
                             FontFamily="{StaticResource TitleFont}"
                             FontSize="20"
                             FontWeight="SemiBold"
-                            Text="Pin your first program" />
+                            Text="No pinned items" />
                         <TextBlock
                             MaxWidth="380"
                             Foreground="{StaticResource SecondaryText}"

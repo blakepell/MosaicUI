@@ -24,6 +24,8 @@ public sealed class LauncherViewModel : ObservableObject
 
     public ObservableCollection<LaunchItem> Items => this.Settings.Items;
 
+    public PinnedItemView PinnedItems => field ??= new PinnedItemView(this.Items);
+
     public string SearchText
     {
         get;

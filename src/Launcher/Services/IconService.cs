@@ -80,7 +80,7 @@ internal static class IconService
             : (Environment.ExpandEnvironmentVariables(location.Trim('"')), 0);
     }
 
-    private static ImageSource LoadAsset(string name)
+    internal static ImageSource LoadAsset(string name)
     {
         var image = new BitmapImage(new Uri("pack://application:,,,/Launcher;component/Assets/" + name));
         image.Freeze();

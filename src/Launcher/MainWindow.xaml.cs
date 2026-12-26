@@ -319,7 +319,7 @@ public partial class MainWindow : Window, IDisposable
             return;
         }
 
-        var items = this.GetParent(item);
+        var items = (PinnedItemView)grid.ItemsSource;
         var index = items.IndexOf(item);
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
 
@@ -344,7 +344,7 @@ public partial class MainWindow : Window, IDisposable
                 var target = Math.Clamp(index + step, 0, items.Count - 1);
                 if (target != index)
                 {
-                    items.Move(index, target);
+                    items.Source.Move(items.SourceIndex(index), items.SourceIndex(target));
                     grid.FocusItem(target);
                     this.SaveSoon();
                 }
@@ -362,7 +362,7 @@ public partial class MainWindow : Window, IDisposable
         if (GetItem(e.OriginalSource) is { } item)
         {
             // An edit command has no menu of its own, so it shows the one of the item it edits.
-            if ((item.Kind == LaunchItemKind.EditCommand ? item.EditTarget : item) is { } target)
+            if (item.Command is null && (item.Kind == LaunchItemKind.EditCommand ? item.EditTarget : item) is { } target)
             {
                 this.ShowItemMenu(target, (FrameworkElement)sender, PlacementMode.MousePoint);
             }
@@ -407,6 +407,26 @@ public partial class MainWindow : Window, IDisposable
 
     private async void Launch(LaunchItem item, bool asAdministrator = false)
     {
+        if (item.Command is { } command)
+        {
+            if (!this.StaysOpen)
+            {
+                this.CloseLauncher();
+            }
+
+            try
+            {
+                await command.ExecuteAsync();
+            }
+            catch (Exception ex)
+            {
+                this.OpenLauncher();
+                this.ShowNotice($"{command.Name} failed. {ex.Message}");
+            }
+
+            return;
+        }
+
         if (item.Kind == LaunchItemKind.EditCommand)
         {
             this.RunEditCommand(item);
@@ -934,7 +954,7 @@ public partial class MainWindow : Window, IDisposable
             case Key.Enter:
                 if (ResultsList.SelectedItem is LaunchItem item)
                 {
-                    this.Launch(item);
+                    this.Activate(item);
                 }
 
                 return true;
@@ -972,7 +992,7 @@ public partial class MainWindow : Window, IDisposable
     {
         if (GetItem(e.OriginalSource) is { } item)
         {
-            this.Launch(item);
+            this.Activate(item);
             e.Handled = true;
         }
     }
@@ -992,7 +1012,7 @@ public partial class MainWindow : Window, IDisposable
         }
 
         _viewModel.OpenFolder = folder;
-        FolderGrid.ItemsSource = folder.Items;
+        FolderGrid.ItemsSource = folder.PinnedItems;
         FolderGrid.JumpToPage(0);
         FolderCard.RenderTransformOrigin = origin;
         FolderLayer.Visibility = Visibility.Visible;
@@ -1020,7 +1040,7 @@ public partial class MainWindow : Window, IDisposable
         // Its name can have been edited.
         this.SaveSoon();
         _viewModel.OpenFolder = null;
-        PinnedGrid.FocusItem(_viewModel.Items.IndexOf(folder));
+        PinnedGrid.FocusItem(PinnedGrid.Items.IndexOf(folder));
         Motion.Animate(FolderScale, ScaleTransform.ScaleXProperty, 0.88, 130, true);
         Motion.Animate(FolderScale, ScaleTransform.ScaleYProperty, 0.88, 130, true);
         Motion.Animate(FolderLayer, OpacityProperty, 0, 130, true, () =>
@@ -1117,11 +1137,24 @@ public partial class MainWindow : Window, IDisposable
 
     private void ShowProperties(LaunchItem item)
     {
+        var wasPinned = item.Pinned;
         var panel = new PropertiesPanel(item, this.Settings, this.ShowDialog);
         panel.Finished += (_, isSaved) =>
         {
             if (isSaved)
             {
+                if (item.Pinned != wasPinned)
+                {
+                    if (LauncherLibrary.FindFolder(_viewModel.Items, item) is { } folder)
+                    {
+                        folder.RefreshPinnedItems();
+                    }
+                    else
+                    {
+                        _viewModel.PinnedItems.Refresh();
+                    }
+                }
+
                 this.ItemsChanged();
             }
 

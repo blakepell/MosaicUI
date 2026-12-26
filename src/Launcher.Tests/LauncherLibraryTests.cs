@@ -161,6 +161,50 @@ public class LauncherLibraryTests
     }
 
     [Fact]
+    public void SearchOnlyItemsStayInSettingsAndSearchButLeaveTilesAndPreviews()
+    {
+        var hidden = JsonSerializer.Deserialize<LaunchItem>("""{"Name":"Notes"}""")!;
+        Assert.True(hidden.Pinned);
+        var draft = hidden.CreateDraft();
+        draft.Pinned = false;
+        Assert.True(hidden.Pinned);
+        hidden.ApplyDraft(draft);
+        Assert.False(hidden.CreateDraft().Pinned);
+
+        var folder = Folder("Tools", Item("A"), hidden, Item("B"));
+        folder.Pinned = false;
+        var copy = JsonSerializer.Deserialize<LaunchItem>(JsonSerializer.Serialize(folder))!;
+        Assert.Same(copy, Assert.Single(LauncherLibrary.Search([copy], "tools")));
+        Assert.Same(copy.Items[1], Assert.Single(LauncherLibrary.Search([copy], "notes")));
+        Assert.Equal(["A", "B"], copy.PreviewItems.Select(x => x.Name));
+
+        var view = copy.PinnedItems;
+        Assert.Equal(2, view.Count);
+        Assert.Equal(2, view.SourceIndex(1));
+        Assert.Equal(3, view.SourceIndex(2));
+        copy.Items.Move(view.SourceIndex(0), view.SourceIndex(1));
+        Assert.Equal(["B", "A"], view.Cast<LaunchItem>().Select(x => x.Name));
+        copy.Items[0].Pinned = true;
+        copy.RefreshPinnedItems();
+        Assert.Equal(3, view.Count);
+    }
+
+    [Fact]
+    public void RunCommandReusesItsResultAndStaysOutOfTheLibrary()
+    {
+        ObservableCollection<LaunchItem> root = [];
+        var run = Assert.Single(LauncherLibrary.Search(root, "/r"));
+        Assert.Same(run, Assert.Single(LauncherLibrary.Search(root, " /RUN ")));
+        Assert.Equal("/run", run.Name);
+        Assert.Equal("run-command-48.png", run.Command!.IconFile);
+        Assert.False(run.Pinned);
+        Assert.Empty(root);
+        Assert.Empty(LauncherLibrary.Search(root, "run"));
+        Assert.Empty(LauncherLibrary.Search(root, "edit /run"));
+        Assert.Empty(LauncherLibrary.Search(root, "/run extra"));
+    }
+
+    [Fact]
     public void SettingsSurviveJson()
     {
         var item = Item("A", 0, @"C:\a.exe");
