@@ -9,6 +9,7 @@
  */
 
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Text.Json;
 using Launcher.Common;
 using Launcher.Models;
@@ -148,6 +149,57 @@ public class LauncherLibraryTests
     }
 
     [Fact]
+    public void EditCommandIsAlsoASlashCommand()
+    {
+        var notes = new LaunchItem { Name = "Notes" };
+        LaunchItem[] root = [notes];
+
+        Assert.Equal(["/edit", "/run", "/refresh"], LauncherLibrary.Search(root, "/").Select(x => x.Name));
+
+        foreach (var text in new[] { "/e", "/EDIT", " /edit " })
+        {
+            var command = Assert.Single(LauncherLibrary.Search(root, text));
+            Assert.Equal((LaunchItemKind.EditCommand, "/edit"), (command.Kind, command.Name));
+            Assert.Equal("/edit ", LauncherLibrary.Complete(command, text));
+        }
+
+        var edit = Assert.Single(LauncherLibrary.Search(root, "/edit no"));
+        Assert.Same(notes, edit.EditTarget);
+        Assert.Equal("/edit Notes", edit.Name);
+        Assert.Equal("/edit Notes", LauncherLibrary.Complete(edit, "/edit no"));
+        Assert.Empty(LauncherLibrary.Search(root, "/editno"));
+    }
+
+    [Fact]
+    public async Task RefreshFindsIconsThatAppearedLater()
+    {
+        var folder = Directory.CreateTempSubdirectory("LauncherRefresh").FullName;
+        try
+        {
+            var program = Path.Combine(folder, "late.exe");
+            LaunchItem late = Item("Late", 0, program), notepad = Item("Notepad", 0, "notepad.exe");
+            LaunchItem[] root = [notepad, Folder("F", late)];
+
+            await LauncherLibrary.RefreshIconsAsync(root);
+            Assert.Null(late.Icon);
+            var icon = notepad.Icon;
+            Assert.NotNull(icon);
+
+            File.Copy(Path.Combine(Environment.SystemDirectory, "notepad.exe"), program);
+            Assert.Equal(1, await LauncherLibrary.RefreshIconsAsync(root));
+            Assert.NotNull(late.Icon);
+
+            // An icon that is still the same is not replaced.
+            Assert.Same(icon, notepad.Icon);
+            Assert.Equal(0, await LauncherLibrary.RefreshIconsAsync(root));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
     public void ItemsNamedLikeTheEditCommandComeFirst()
     {
         var own = new LaunchItem { Kind = LaunchItemKind.Script, Name = "edit" };
@@ -193,7 +245,7 @@ public class LauncherLibraryTests
     public void RunCommandReusesItsResultAndStaysOutOfTheLibrary()
     {
         ObservableCollection<LaunchItem> root = [];
-        var run = Assert.Single(LauncherLibrary.Search(root, "/r"));
+        var run = Assert.Single(LauncherLibrary.Search(root, "/ru"));
         Assert.Same(run, Assert.Single(LauncherLibrary.Search(root, " /RUN ")));
         Assert.Equal("/run", run.Name);
         Assert.Equal("run-command-48.png", run.Command!.IconFile);

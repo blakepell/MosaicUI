@@ -25,4 +25,27 @@
     <Resource Include="Assets\app.ico" />
   </ItemGroup>
 
+  <!--
+    Publishing with a publish profile first gives this file the next version: the date and the number of that day's
+    publish, starting at 1. It runs before the build that is part of publishing, because Publish itself starts after it.
+    Only publishing sets a profile, so other builds keep the version. The properties are also set here, because they were
+    read from the file before it changed.
+  -->
+  <Target Name="IncrementVersion" BeforeTargets="BeforeBuild" Condition="'$(PublishProfileImported)' == 'true' and '$(NoBuild)' != 'true'">
+    <PropertyGroup>
+      <_VersionDate>$([System.DateTime]::Now.ToString('yyyy.M.d')).</_VersionDate>
+      <_VersionBuild>1</_VersionBuild>
+      <_VersionBuild Condition="$(AssemblyVersion.StartsWith('$(_VersionDate)'))">$([MSBuild]::Add($(AssemblyVersion.Substring($(_VersionDate.Length))), 1))</_VersionBuild>
+      <_OldVersion>$(AssemblyVersion)</_OldVersion>
+      <AssemblyVersion>$(_VersionDate)$(_VersionBuild)</AssemblyVersion>
+      <Version>$(AssemblyVersion)</Version>
+      <FileVersion>$(AssemblyVersion)</FileVersion>
+      <InformationalVersion>$(AssemblyVersion)</InformationalVersion>
+      <PackageVersion>$(AssemblyVersion)</PackageVersion>
+      <_ProjectText>$([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)').TrimEnd().Replace('&lt;AssemblyVersion&gt;$(_OldVersion)&lt;', '&lt;AssemblyVersion&gt;$(AssemblyVersion)&lt;'))</_ProjectText>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(MSBuildProjectFullPath)" Lines="$([MSBuild]::Escape('$(_ProjectText)'))" Overwrite="true" />
+    <Message Importance="high" Text="Publishing version $(AssemblyVersion)" />
+  </Target>
+
 </Project>

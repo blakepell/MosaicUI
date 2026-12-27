@@ -409,14 +409,23 @@ public partial class MainWindow : Window, IDisposable
     {
         if (item.Command is { } command)
         {
-            if (!this.StaysOpen)
+            if (command.Progress is { } progress)
+            {
+                // Go back to the tiles, where the user can see what the command does.
+                _viewModel.SearchText = "";
+                this.ShowNotice(progress);
+            }
+            else if (!this.StaysOpen)
             {
                 this.CloseLauncher();
             }
 
             try
             {
-                await command.ExecuteAsync();
+                if (await command.ExecuteAsync() is { } message)
+                {
+                    this.ShowNotice(message);
+                }
             }
             catch (Exception ex)
             {

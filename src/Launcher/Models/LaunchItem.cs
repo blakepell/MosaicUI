@@ -361,6 +361,16 @@ public sealed class LaunchItem : ObservableObject
     }
 
     /// <summary>
+    /// Reads the icon again, and downloads a website's icon again, for use after something outside the launcher changed.
+    /// </summary>
+    /// <returns>Whether the icon is now a different picture.</returns>
+    public Task<bool> RefreshIconAsync()
+    {
+        _iconRequested = true;
+        return this.LoadIconAsync(true);
+    }
+
+    /// <summary>
     /// Records that the item was launched.
     /// </summary>
     public void RecordLaunch(DateTimeOffset when)
@@ -407,28 +417,39 @@ public sealed class LaunchItem : ObservableObject
 
     public override string ToString() => this.Name;
 
-    private async void LoadIcon()
+    private async void LoadIcon() => await this.LoadIconAsync(false);
+
+    /// <param name="downloadAgain">Whether to ask a website for its icon even when an earlier one was kept.</param>
+    /// <returns>Whether the icon is now a different picture.</returns>
+    private async Task<bool> LoadIconAsync(bool downloadAgain)
     {
         // A slow result for an earlier target must not replace a newer one.
         var version = ++_iconVersion;
         var target = this.Target;
-        await ShowAsync();
+        var isChanged = await ShowAsync();
+        var usesWebsiteIcon = IconService.IsLinkIcon(_icon)
+                              || (downloadAgain && string.IsNullOrEmpty(this.CustomIcon) && string.IsNullOrEmpty(this.IconLocation));
 
         // Show the general icon while the website is asked for its own.
-        if (version == _iconVersion && IconService.IsLinkIcon(_icon) && WebsiteIcons.IsWebsite(target)
+        if (version == _iconVersion && usesWebsiteIcon && this.Kind == LaunchItemKind.File && WebsiteIcons.IsWebsite(target)
             && await WebsiteIcons.Default.DownloadAsync(target) && version == _iconVersion)
         {
-            await ShowAsync();
+            isChanged |= await ShowAsync();
         }
 
-        async Task ShowAsync()
+        return isChanged;
+
+        async Task<bool> ShowAsync()
         {
             var icon = await IconService.GetIconAsync(this.Kind, target, this.IconLocation, this.CustomIcon);
-            if (version == _iconVersion)
+            if (version != _iconVersion || IconService.IsSameImage(_icon, icon))
             {
-                _icon = icon;
-                this.OnPropertyChanged(nameof(this.Icon));
+                return false;
             }
+
+            _icon = icon;
+            this.OnPropertyChanged(nameof(this.Icon));
+            return true;
         }
     }
 

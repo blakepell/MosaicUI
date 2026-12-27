@@ -30,6 +30,11 @@ public static class LauncherLibrary
     private const string EditCommandName = "Edit";
 
     /// <summary>
+    /// The other name of the edit command, which lists it with the commands that start with a slash.
+    /// </summary>
+    private const string EditCommandAlias = "/edit";
+
+    /// <summary>
     /// Finds the folder that holds an item.
     /// </summary>
     /// <returns>The folder, or <see langword="null"/> when the item is not in a folder.</returns>
@@ -58,6 +63,16 @@ public static class LauncherLibrary
     /// </summary>
     private static IEnumerable<LaunchItem> GetLaunchable(IEnumerable<LaunchItem> root) =>
         root.SelectMany(x => x.IsFolder ? x.Items : (IEnumerable<LaunchItem>)[x]);
+
+    /// <summary>
+    /// Reads the icons of all items again, including folders and the items in them.
+    /// </summary>
+    /// <returns>How many icons changed.</returns>
+    public static async Task<int> RefreshIconsAsync(IEnumerable<LaunchItem> root)
+    {
+        var changes = await Task.WhenAll(root.SelectMany(x => x.Items.Prepend(x)).ToList().Select(x => x.RefreshIconAsync()));
+        return changes.Count(x => x);
+    }
 
     /// <summary>
     /// Drops an item on another one. A folder receives the item; anything else becomes a new folder with both.
@@ -216,13 +231,13 @@ public static class LauncherLibrary
 
         var matches = FindMatches(items.Except(named), query);
         var results = GetEditQuery(text) is { Length: > 0 } editQuery
-            ? named.Concat(FindEditCommands(root, editQuery)).Concat(matches)
+            ? named.Concat(FindEditCommands(root, editQuery, GetEditCommand(text))).Concat(matches)
             : named.Concat(matches);
 
-        if (EditCommandName.StartsWith(query, StringComparison.OrdinalIgnoreCase))
+        if (GetEditCommand(query).StartsWith(query, StringComparison.OrdinalIgnoreCase))
         {
             // It is last, so an item of the user's that is also named "Edit" wins.
-            results = results.Append(new LaunchItem { Kind = LaunchItemKind.EditCommand, Name = EditCommandName });
+            results = results.Append(new LaunchItem { Kind = LaunchItemKind.EditCommand, Name = GetEditCommand(query) });
         }
 
         // An item with exactly the typed name or alias comes first, even when a script's name is the start of it.
@@ -236,6 +251,11 @@ public static class LauncherLibrary
     }
 
     /// <summary>
+    /// Returns the name of the edit command that the user is typing, which depends on whether the text starts with a slash.
+    /// </summary>
+    private static string GetEditCommand(string text) => text.TrimStart().StartsWith('/') ? EditCommandAlias : EditCommandName;
+
+    /// <summary>
     /// Returns what follows the edit command in the text the user typed.
     /// </summary>
     /// <returns>
@@ -244,9 +264,10 @@ public static class LauncherLibrary
     public static string? GetEditQuery(string text)
     {
         text = text.TrimStart();
-        return text.Length > EditCommandName.Length && char.IsWhiteSpace(text[EditCommandName.Length])
-               && text.StartsWith(EditCommandName, StringComparison.OrdinalIgnoreCase)
-            ? text[EditCommandName.Length..].Trim()
+        var command = GetEditCommand(text);
+        return text.Length > command.Length && char.IsWhiteSpace(text[command.Length])
+               && text.StartsWith(command, StringComparison.OrdinalIgnoreCase)
+            ? text[command.Length..].Trim()
             : null;
     }
 
@@ -254,11 +275,11 @@ public static class LauncherLibrary
     /// Creates an edit command for every item that matches, best match first. Folders are included, because they also
     /// have properties.
     /// </summary>
-    private static IEnumerable<LaunchItem> FindEditCommands(IEnumerable<LaunchItem> root, string query)
+    private static IEnumerable<LaunchItem> FindEditCommands(IEnumerable<LaunchItem> root, string query, string command)
     {
         return FindMatches(root.SelectMany(x => x.Items.Prepend(x)), query)
             .OrderByDescending(x => IsNamed(x, query))
-            .Select(x => new LaunchItem { Kind = LaunchItemKind.EditCommand, Name = $"{EditCommandName} {x.Name}", EditTarget = x });
+            .Select(x => new LaunchItem { Kind = LaunchItemKind.EditCommand, Name = $"{command} {x.Name}", EditTarget = x });
     }
 
     private static IEnumerable<LaunchItem> FindMatches(IEnumerable<LaunchItem> items, string query)
@@ -295,7 +316,7 @@ public static class LauncherLibrary
     {
         if (script.Kind == LaunchItemKind.EditCommand)
         {
-            return $"{EditCommandName} {script.EditTarget?.Name.Trim()}";
+            return $"{GetEditCommand(text)} {script.EditTarget?.Name.Trim()}";
         }
 
         var query = text.Trim();

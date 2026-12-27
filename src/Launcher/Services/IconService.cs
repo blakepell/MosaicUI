@@ -62,6 +62,28 @@ internal static class IconService
     }
 
     /// <summary>
+    /// Returns whether two icons look the same, even when they were read separately.
+    /// </summary>
+    internal static bool IsSameImage(ImageSource? first, ImageSource? second)
+    {
+        if (ReferenceEquals(first, second))
+        {
+            return true;
+        }
+
+        return first is BitmapSource a && second is BitmapSource b && a.PixelWidth == b.PixelWidth && a.PixelHeight == b.PixelHeight
+               && ReadPixels(a).AsSpan().SequenceEqual(ReadPixels(b));
+
+        static byte[] ReadPixels(BitmapSource image)
+        {
+            var converted = new FormatConvertedBitmap(image, PixelFormats.Pbgra32, null, 0);
+            var pixels = new byte[converted.PixelWidth * converted.PixelHeight * 4];
+            converted.CopyPixels(pixels, converted.PixelWidth * 4, 0);
+            return pixels;
+        }
+    }
+
+    /// <summary>
     /// Returns whether a target is an address, such as a web page, rather than a path.
     /// </summary>
     public static bool IsAddress(string target)

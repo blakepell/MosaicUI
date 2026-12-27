@@ -40,7 +40,20 @@
 
     <ScrollViewer Padding="24,0,24,20" Focusable="False" VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="0,0,6,0">
-            <TextBlock Margin="2,0,0,4" Style="{StaticResource GroupTitle}" Text="Opening" />
+            <mosaic:SettingsItem
+                Title="Mosaic Launcher"
+                Description="The version that is running"
+                IconSource="/Assets/shield-version-48.png">
+                <mosaic:Shield
+                    VerticalAlignment="Center"
+                    Label="Version"
+                    ValueBackgroundBrush="#14663A"
+                    ValueForegroundBrush="White">
+                    <mosaic:VersionTextBlock AssemblyName="Launcher" AssemblySource="ByName" />
+                </mosaic:Shield>
+            </mosaic:SettingsItem>
+
+            <TextBlock Style="{StaticResource GroupTitle}" Text="Opening" />
             <mosaic:SettingsItem
                 Title="Animation"
                 Description="How the launcher appears and disappears"
