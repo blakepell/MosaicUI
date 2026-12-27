@@ -63,6 +63,46 @@ public class ServiceTests
         Assert.Equal(("a.txt", "runas", ProcessWindowStyle.Maximized, true), (info.Arguments, info.Verb, info.WindowStyle, info.UseShellExecute));
     }
 
+    [Theory]
+    [InlineData("notepad", @"%windir%\System32\notepad.exe", "")]
+    [InlineData(" NOTEPAD.EXE ", @"%windir%\System32\notepad.exe", "")]
+    [InlineData(@"notepad C:\a b.txt", @"%windir%\System32\notepad.exe", @"C:\a b.txt")]
+    [InlineData(@"%windir%\System32", @"%windir%\System32", "")]
+    [InlineData(@"%windir%\System32\notepad a.txt b", @"%windir%\System32\notepad.exe", "a.txt b")]
+    [InlineData("\"%windir%\\System32\\notepad.exe\" a.txt", @"%windir%\System32\notepad.exe", "a.txt")]
+    [InlineData("%SystemDrive%", @"%SystemDrive%\", "")]
+    [InlineData("https://example.com/a", "https://example.com/a", "")]
+    [InlineData("ms-settings:display", "ms-settings:display", "")]
+    public void TypedCommandsAreFound(string text, string target, string arguments)
+    {
+        var item = TypedCommand.Find(text);
+
+        Assert.NotNull(item);
+        Assert.True(item.IsTyped);
+        Assert.Equal(Environment.ExpandEnvironmentVariables(target), item.Target, true);
+        Assert.Equal(arguments, item.Arguments);
+        Assert.NotEmpty(item.Name);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("no-such-program")]
+    [InlineData(@"C:\no such directory\file")]
+    [InlineData(@"%windir%\System32 extra")]
+    [InlineData("milk: buy some")]
+    [InlineData("\"")]
+    [InlineData("..")]
+    [InlineData("/windows")]
+    [InlineData("edit notepad")]
+    public void OtherTextIsNotACommand(string text) => Assert.Null(TypedCommand.Find(text));
+
+    [Fact]
+    public void TypedProgramsStartInTheUsersDirectory()
+    {
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        Assert.Equal(profile, ItemLauncher.CreateStartInfo(TypedCommand.Find("cmd")!, false).WorkingDirectory, true);
+    }
+
     [Fact]
     public async Task ShellSuppliesProgramAndAppIcons()
     {

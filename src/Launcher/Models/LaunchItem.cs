@@ -101,6 +101,12 @@ public sealed class LaunchItem : ObservableObject
     [JsonIgnore]
     internal IBuiltInCommand? Command { get; init; }
 
+    /// <summary>
+    /// Gets a value that indicates whether this is only a search result for something the user typed, which is never saved.
+    /// </summary>
+    [JsonIgnore]
+    internal bool IsTyped { get; init; }
+
     public string Name
     {
         get;
@@ -431,7 +437,8 @@ public sealed class LaunchItem : ObservableObject
                               || (downloadAgain && string.IsNullOrEmpty(this.CustomIcon) && string.IsNullOrEmpty(this.IconLocation));
 
         // Show the general icon while the website is asked for its own.
-        if (version == _iconVersion && usesWebsiteIcon && this.Kind == LaunchItemKind.File && WebsiteIcons.IsWebsite(target)
+        // An address that is still being typed must not be contacted.
+        if (version == _iconVersion && usesWebsiteIcon && !this.IsTyped && this.Kind == LaunchItemKind.File && WebsiteIcons.IsWebsite(target)
             && await WebsiteIcons.Default.DownloadAsync(target) && version == _iconVersion)
         {
             isChanged |= await ShowAsync();

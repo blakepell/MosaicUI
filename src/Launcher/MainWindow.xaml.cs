@@ -463,7 +463,15 @@ public partial class MainWindow : Window, IDisposable
         else if (result.Error is { } error)
         {
             this.OpenLauncher();
-            this.ShowNotice($"{item.Name} could not be opened. {error}", "Properties", () => this.ShowProperties(item));
+            var message = $"{item.Name} could not be opened. {error}";
+            if (item.IsTyped)
+            {
+                this.ShowNotice(message);
+            }
+            else
+            {
+                this.ShowNotice(message, "Properties", () => this.ShowProperties(item));
+            }
         }
     }
 
@@ -834,6 +842,13 @@ public partial class MainWindow : Window, IDisposable
             }
         }
 
+        if (item.IsTyped)
+        {
+            // It is not one of the user's items, so there is nothing to edit or remove.
+            menu.IsOpen = true;
+            return;
+        }
+
         menu.Items.Add(new Separator());
         menu.Items.Add(this.CreateMenuItem("Properties", "\uE946", () => this.ShowProperties(item)));
         menu.Items.Add(this.CreateMenuItem(item.IsFolder ? "Remove folder and its items" : "Remove", "\uE74D", () => this.RemoveItem(item)));
@@ -965,10 +980,34 @@ public partial class MainWindow : Window, IDisposable
                 {
                     this.Activate(item);
                 }
+                else
+                {
+                    this.ActivateTypedCommand();
+                }
 
                 return true;
             default:
                 return false;
+        }
+    }
+
+    /// <summary>
+    /// Opens what the user typed when they pressed Enter before the launcher knew whether Windows can open it.
+    /// </summary>
+    private async void ActivateTypedCommand()
+    {
+        var text = _viewModel.SearchText;
+        var search = _viewModel.TypedCommandSearch;
+        if (search.IsCompleted)
+        {
+            return;
+        }
+
+        await search;
+
+        if (text == _viewModel.SearchText && _viewModel.Results is [{ IsTyped: true } item])
+        {
+            this.Launch(item);
         }
     }
 

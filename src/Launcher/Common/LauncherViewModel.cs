@@ -52,6 +52,12 @@ public sealed class LauncherViewModel : ObservableObject
     public IReadOnlyList<LaunchItem> Results { get; private set => this.SetProperty(ref field, value); } = [];
 
     /// <summary>
+    /// Gets the search for something that Windows can open, which runs when no item matches. It ends after
+    /// <see cref="Results"/> has what it found.
+    /// </summary>
+    public Task TypedCommandSearch { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
     /// Gets or sets the search result that is selected.
     /// </summary>
     public LaunchItem? SelectedResult
@@ -96,6 +102,18 @@ public sealed class LauncherViewModel : ObservableObject
 
         _completedScript = null;
         this.Results = results;
+        this.TypedCommandSearch = this.IsSearching && results.Count == 0 ? this.FindTypedCommandAsync(this.SearchText) : Task.CompletedTask;
+    }
+
+    private async Task FindTypedCommandAsync(string text)
+    {
+        var item = await Task.Run(() => TypedCommand.Find(text));
+
+        // The user can have typed more in the meantime.
+        if (item is not null && text == this.SearchText && this.Results.Count == 0)
+        {
+            this.Results = [item];
+        }
     }
 
     /// <summary>
