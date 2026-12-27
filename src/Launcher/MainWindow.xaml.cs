@@ -410,11 +410,14 @@ public partial class MainWindow : Window, IDisposable
     {
         if (item.Command is { } command)
         {
-            if (command.Progress is { } progress)
+            if (command.KeepsLauncherOpen)
             {
                 // Go back to the tiles, where the user can see what the command does.
                 _viewModel.SearchText = "";
-                this.ShowNotice(progress);
+                if (command.Progress is { } progress)
+                {
+                    this.ShowNotice(progress);
+                }
             }
             else if (!this.StaysOpen)
             {
@@ -423,7 +426,7 @@ public partial class MainWindow : Window, IDisposable
 
             try
             {
-                if (await command.ExecuteAsync() is { } message)
+                if (await command.ExecuteAsync(this) is { } message)
                 {
                     this.ShowNotice(message);
                 }
@@ -1229,7 +1232,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void Settings_OnClick(object sender, RoutedEventArgs e) => this.ShowSettings();
 
-    private void ShowSettings()
+    internal void ShowSettings()
     {
         var panel = new SettingsPanel(this.Settings, this.ShowDialog);
         panel.FolderRequested += (_, _) => this.OpenSettingsFolder();
@@ -1255,7 +1258,7 @@ public partial class MainWindow : Window, IDisposable
         }
     }
 
-    private void BackUpSettings()
+    internal void BackUpSettings()
     {
         try
         {

@@ -250,7 +250,7 @@
                     Style="{StaticResource LauncherButton}" />
             </mosaic:SettingsItem>
             <mosaic:SettingsItem
-                Title="Back up settings"
+                Title="Backup settings"
                 Description="Saves a copy with today's date in the settings folder"
                 IconSource="/Assets/files-48.png">
                 <Button

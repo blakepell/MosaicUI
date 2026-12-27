@@ -154,7 +154,7 @@ public class LauncherLibraryTests
         var notes = new LaunchItem { Name = "Notes" };
         LaunchItem[] root = [notes];
 
-        Assert.Equal(["/edit", "/run", "/refresh"], LauncherLibrary.Search(root, "/").Select(x => x.Name));
+        Assert.Equal(["/edit", "/run", "/refresh", "/backup", "/settings"], LauncherLibrary.Search(root, "/").Select(x => x.Name));
 
         foreach (var text in new[] { "/e", "/EDIT", " /edit " })
         {
@@ -254,6 +254,17 @@ public class LauncherLibraryTests
         Assert.Empty(LauncherLibrary.Search(root, "run"));
         Assert.Empty(LauncherLibrary.Search(root, "edit /run"));
         Assert.Empty(LauncherLibrary.Search(root, "/run extra"));
+    }
+
+    [Theory]
+    [InlineData("/b", "/backup")]
+    [InlineData("/SETTINGS", "/settings")]
+    public void SettingsCommandsAreFoundAndKeepTheLauncherOpen(string query, string name)
+    {
+        var item = Assert.Single(LauncherLibrary.Search([], query));
+        Assert.Equal(name, item.Name);
+        Assert.True(item.Command!.KeepsLauncherOpen);
+        Assert.NotNull(item.Icon);
     }
 
     [Fact]
