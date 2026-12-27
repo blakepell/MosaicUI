@@ -20,6 +20,13 @@ namespace Launcher.Models;
 public sealed record RemovedItem(LaunchItem Item, int Index, LaunchItem? Folder, int FolderIndex);
 
 /// <summary>
+/// An item that was read from another program's data.
+/// </summary>
+/// <param name="Item">The item.</param>
+/// <param name="Folder">The name of the folder it belongs in, or an empty string when it is not in one.</param>
+public sealed record ImportedItem(LaunchItem Item, string Folder);
+
+/// <summary>
 /// Rearranges launch items. Folders hold items but never other folders.
 /// </summary>
 public static class LauncherLibrary
@@ -72,6 +79,29 @@ public static class LauncherLibrary
     {
         var changes = await Task.WhenAll(root.SelectMany(x => x.Items.Prepend(x)).ToList().Select(x => x.RefreshIconAsync()));
         return changes.Count(x => x);
+    }
+
+    /// <summary>
+    /// Adds imported items after the ones that are there. A folder that has the right name receives its items, and the
+    /// others are created.
+    /// </summary>
+    public static void Import(ObservableCollection<LaunchItem> root, IEnumerable<ImportedItem> items)
+    {
+        foreach (var (item, name) in items)
+        {
+            if (name.Length == 0)
+            {
+                root.Add(item);
+            }
+            else if (root.FirstOrDefault(x => x.IsFolder && x.Name.Trim().Equals(name, StringComparison.CurrentCultureIgnoreCase)) is { } folder)
+            {
+                folder.Items.Add(item);
+            }
+            else
+            {
+                root.Add(new LaunchItem { Kind = LaunchItemKind.Folder, Name = name, Items = [item] });
+            }
+        }
     }
 
     /// <summary>

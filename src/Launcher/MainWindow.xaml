@@ -263,6 +263,16 @@
                             IsChecked="{Binding IsPinned}"
                             Style="{StaticResource IconToggle}"
                             ToolTip="Keep open, so you can drag programs here from File Explorer" />
+                        <Button
+                            x:Name="ImportButton"
+                            Margin="0,0,4,0"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="Import"
+                            Click="ImportButton_OnClick"
+                            Content="&#xE8B5;"
+                            DockPanel.Dock="Right"
+                            Style="{StaticResource IconButton}"
+                            ToolTip="Import items from another program" />
                         <TextBlock VerticalAlignment="Center" Text="Launcher" />
                     </DockPanel>
                 </Border>

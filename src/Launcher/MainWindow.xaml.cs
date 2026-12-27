@@ -9,6 +9,7 @@
  */
 
 using System.Diagnostics;
+using System.Text.Json;
 using System.Windows.Interop;
 using System.Windows.Media.Imaging;
 using Argus.Memory;
@@ -771,6 +772,89 @@ public partial class MainWindow : Window, IDisposable
         if (this.ShowDialog(dialog))
         {
             await this.AddItemsAsync(dialog.FolderNames.Select(ShortcutReader.FromPath).ToList(), folder?.Items);
+        }
+    }
+
+    /// <summary>
+    /// Shows what items can be imported from. Each entry reads its own format and passes the items to
+    /// <see cref="ImportItemsAsync"/>.
+    /// </summary>
+    private void ImportButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = ImportButton, Placement = PlacementMode.Top };
+        menu.Items.Add(this.CreateMenuItem("Command Director file...", "\uE8E5", this.ImportCommandDirector));
+        menu.IsOpen = true;
+    }
+
+    private async void ImportCommandDirector()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Import from Command Director",
+            Filter = "Command Director files|*.json|All files|*.*"
+        };
+
+        if (!this.ShowDialog(dialog))
+        {
+            return;
+        }
+
+        try
+        {
+            await this.ImportItemsAsync(await CommandDirectorImport.ReadFileAsync(dialog.FileName));
+        }
+        catch (JsonException)
+        {
+            this.ShowNotice($"{Path.GetFileName(dialog.FileName)} could not be imported. It is not a valid JSON file.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            this.ShowNotice($"{Path.GetFileName(dialog.FileName)} could not be imported. {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Adds imported items to the launcher and its folders, without those it already has, and tells the user how many
+    /// there were.
+    /// </summary>
+    private async Task ImportItemsAsync(IReadOnlyList<ImportedItem> items)
+    {
+        if (_isAdding)
+        {
+            return;
+        }
+
+        _isAdding = true;
+
+        try
+        {
+            // The same target twice in one import is on purpose, because the two have different names.
+            var duplicates = await DuplicateFinder.FindAsync(_viewModel.Items, items.Select(x => x.Item).ToList(), false);
+            var added = items.Where(x => !duplicates.Contains(x.Item)).ToList();
+
+            if (added.Count > 0)
+            {
+                LauncherLibrary.Import(_viewModel.Items, added);
+                this.ItemsChanged();
+                this.ShowLastPage();
+            }
+
+            var message = added.Count switch
+            {
+                0 => "No items were imported.",
+                1 => "Imported 1 item.",
+                _ => $"Imported {added.Count:N0} items."
+            };
+            this.ShowNotice(duplicates.Count switch
+            {
+                0 => message,
+                1 => $"{message} 1 was already in the launcher.",
+                _ => $"{message} {duplicates.Count:N0} were already in the launcher."
+            });
+        }
+        finally
+        {
+            _isAdding = false;
         }
     }
 

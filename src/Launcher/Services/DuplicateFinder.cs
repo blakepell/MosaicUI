@@ -22,7 +22,10 @@ internal static class DuplicateFinder
     /// <summary>
     /// Finds the items that are already in the launcher or its folders, or that appear earlier in the same list.
     /// </summary>
-    public static async Task<IReadOnlyList<LaunchItem>> FindAsync(IEnumerable<LaunchItem> root, IReadOnlyList<LaunchItem> added)
+    /// <param name="root">The launcher's items.</param>
+    /// <param name="added">The items to look for.</param>
+    /// <param name="includeRepeats">Whether to also return the items that appear earlier in the same list.</param>
+    public static async Task<IReadOnlyList<LaunchItem>> FindAsync(IEnumerable<LaunchItem> root, IReadOnlyList<LaunchItem> added, bool includeRepeats = true)
     {
         var existing = root.SelectMany(x => x.IsFolder ? x.Items : (IEnumerable<LaunchItem>)[x]).ToList();
         IReadOnlyList<InstalledApp> apps = [];
@@ -41,10 +44,11 @@ internal static class DuplicateFinder
             }
         }
 
-        return Find(existing, added, apps);
+        return Find(existing, added, apps, includeRepeats);
     }
 
-    internal static IReadOnlyList<LaunchItem> Find(IEnumerable<LaunchItem> existing, IEnumerable<LaunchItem> added, IEnumerable<InstalledApp> apps)
+    internal static IReadOnlyList<LaunchItem> Find(IEnumerable<LaunchItem> existing, IEnumerable<LaunchItem> added, IEnumerable<InstalledApp> apps,
+        bool includeRepeats = true)
     {
         var installed = new Dictionary<string, InstalledApp>(StringComparer.OrdinalIgnoreCase);
         foreach (var app in apps)
@@ -53,11 +57,17 @@ internal static class DuplicateFinder
         }
 
         var known = existing.Select(x => GetKey(x, installed)).ToHashSet();
-        return added.Where(x => !known.Add(GetKey(x, installed))).ToList();
+        return added.Where(x => includeRepeats ? !known.Add(GetKey(x, installed)) : known.Contains(GetKey(x, installed))).ToList();
     }
 
     private static (string Target, string Arguments) GetKey(LaunchItem item, Dictionary<string, InstalledApp> installed)
     {
+        if (item.Kind == LaunchItemKind.Script)
+        {
+            // A script has no target, only its source code.
+            return ("script:" + item.Script, "");
+        }
+
         var arguments = Environment.ExpandEnvironmentVariables(item.Arguments).Trim();
 
         if (item.Kind != LaunchItemKind.App)
