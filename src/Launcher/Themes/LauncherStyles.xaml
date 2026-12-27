@@ -50,7 +50,7 @@
         </Setter>
     </Style>
 
-    <!--  #region Buttons  -->
+    <!--#region Buttons-->
     <Style x:Key="LauncherButton" TargetType="ButtonBase">
         <Setter Property="Background" Value="{StaticResource ButtonBackground}" />
         <Setter Property="BorderBrush" Value="{StaticResource ButtonBorder}" />
@@ -185,9 +185,9 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <!--  #endregion  -->
+    <!--#endregion-->
 
-    <!--  #region Tiles  -->
+    <!--#region Tiles-->
     <!--  An item's icon, or a plate with the first few icons for a folder.  -->
     <DataTemplate x:Key="LaunchIcon" DataType="{x:Type models:LaunchItem}">
         <Grid Width="{DynamicResource TileIconSize}" Height="{DynamicResource TileIconSize}">
@@ -501,9 +501,9 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <!--  #endregion  -->
+    <!--#endregion-->
 
-    <!--  #region Text boxes and lists  -->
+    <!--#region Text boxes and lists-->
     <!--  The tag is the script whose arguments the user is typing. Its icon replaces the magnifying glass.  -->
     <Style
         x:Key="LauncherSearch"
@@ -710,5 +710,5 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <!--  #endregion  -->
+    <!--#endregion-->
 </ResourceDictionary>

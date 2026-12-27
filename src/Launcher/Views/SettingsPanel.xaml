@@ -2,8 +2,8 @@
     x:Class="Launcher.Views.SettingsPanel"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="clr-namespace:Launcher.Controls"
     xmlns:common="clr-namespace:Launcher.Common"
+    xmlns:controls="clr-namespace:Launcher.Controls"
     xmlns:mosaic="http://schemas.apexgate.net/wpf/mosaic-ui"
     Focusable="False">
     <UserControl.Resources>
@@ -38,7 +38,10 @@
         </Style>
     </UserControl.Resources>
 
-    <ScrollViewer Padding="24,0,24,20" Focusable="False" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer
+        Padding="24,0,24,20"
+        Focusable="False"
+        VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="0,0,6,0">
             <mosaic:SettingsItem
                 Title="Mosaic Launcher"
@@ -253,7 +256,7 @@
                 <Button
                     AutomationProperties.Name="Back up settings"
                     Click="BackUp_OnClick"
-                    Content="Back up"
+                    Content="Backup"
                     Style="{StaticResource LauncherButton}" />
             </mosaic:SettingsItem>
         </StackPanel>
