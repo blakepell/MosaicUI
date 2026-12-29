@@ -311,6 +311,34 @@ namespace Mosaic.UI.Wpf.Tests
         }
 
         [Fact]
+        public void Show_WithAnActionDismissesTheToastAndRunsTheActionOnce()
+        {
+            WithWindow((window, grid) =>
+            {
+                int runs = 0;
+                var toast = new ToastManager(grid).Show("Removed", "", ToastSeverity.Success, null, ToastQuadrant.TopRight, "Undo", () => runs++);
+                ToastDismissReason? reason = null;
+                toast.Dismissed += (_, e) => reason = e.Reason;
+                Pump();
+
+                var button = SelfAndDescendants(toast).OfType<Button>().Single(x => Equals(x.Content, "Undo"));
+                Assert.True(button.IsVisible);
+
+                button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+
+                var timeout = DateTime.UtcNow.AddSeconds(5);
+                while (reason == null && DateTime.UtcNow < timeout)
+                {
+                    Pump();
+                }
+
+                Assert.Equal(1, runs);
+                Assert.Equal(ToastDismissReason.ActionInvoked, reason);
+            });
+        }
+
+        [Fact]
         public void Show_MovesTheToastHostBackToTheTopWhenAnotherAdornerWasAddedAfterIt()
         {
             WithWindow((window, grid) =>

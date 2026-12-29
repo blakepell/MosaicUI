@@ -92,8 +92,9 @@ namespace Mosaic.UI.Wpf.Controls
                 _current = new ToastTrayHost();
             }
 
-            // Focusing the button would take keyboard focus away from the active window.
+            // Focusing a button would take keyboard focus away from the active window.
             toast.closeButton.Focusable = false;
+            toast.actionButton.Focusable = false;
 
             _current._panel.Children.Add(toast);
             _current.UpdatePosition();

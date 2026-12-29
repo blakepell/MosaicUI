@@ -385,38 +385,10 @@
                 </Grid>
                 <!--#endregion-->
 
-                <Border
-                    x:Name="Notice"
-                    Grid.RowSpan="4"
-                    MaxWidth="480"
-                    Margin="24,0,24,68"
-                    Padding="16,8,8,8"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Bottom"
-                    Background="#F52B2B31"
-                    BorderBrush="{StaticResource PanelBorder}"
-                    BorderThickness="1"
-                    CornerRadius="10"
-                    Opacity="0"
-                    Visibility="Collapsed">
-                    <DockPanel>
-                        <Button
-                            x:Name="NoticeAction"
-                            Margin="14,0,0,0"
-                            Padding="12,5"
-                            Click="NoticeAction_OnClick"
-                            Content="Undo"
-                            DockPanel.Dock="Right"
-                            Style="{StaticResource LauncherButton}" />
-                        <TextBlock
-                            x:Name="NoticeText"
-                            MinHeight="18"
-                            Margin="0,4,8,4"
-                            VerticalAlignment="Center"
-                            AutomationProperties.LiveSetting="Polite"
-                            TextWrapping="Wrap" />
-                    </DockPanel>
-                </Border>
+                <!--  Toasts have their own adorner layer, so they move and fade with the panel when it opens and closes.  -->
+                <AdornerDecorator Grid.RowSpan="4">
+                    <Grid x:Name="ToastSurface" />
+                </AdornerDecorator>
             </Grid>
 
             <Border

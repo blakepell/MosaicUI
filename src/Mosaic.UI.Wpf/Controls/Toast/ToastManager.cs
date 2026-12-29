@@ -174,12 +174,47 @@ namespace Mosaic.UI.Wpf.Controls
         public ToastMessage Show(string title, string message, ToastSeverity severity = ToastSeverity.Info,
             TimeSpan? duration = null, ToastQuadrant quadrant = ToastQuadrant.BottomRight)
         {
+            return this.Show(new ToastMessage(title, message, severity, duration), quadrant);
+        }
+
+        /// <summary>
+        /// Shows a toast notification with a button, such as one that undoes what the toast is about.
+        /// Clicking the button dismisses the toast and then runs the action.
+        /// </summary>
+        /// <param name="title">The bolded title line.</param>
+        /// <param name="message">The message body.</param>
+        /// <param name="severity">The severity which determines the color scheme and icon.</param>
+        /// <param name="duration">
+        /// How long the toast stays open.  When null the toast stays open until the user closes
+        /// it via its close button or clicks the action button.
+        /// </param>
+        /// <param name="quadrant">The position on the host surface to display the toast in.</param>
+        /// <param name="actionText">The text of the button.</param>
+        /// <param name="action">The action to run when the button is clicked.</param>
+        /// <returns>The toast, whose <see cref="ToastMessage.Dismissed"/> event the caller can handle.</returns>
+        public ToastMessage Show(string title, string message, ToastSeverity severity, TimeSpan? duration,
+            ToastQuadrant quadrant, string actionText, Action action)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(actionText);
+            ArgumentNullException.ThrowIfNull(action);
+
+            var toast = new ToastMessage(title, message, severity, duration);
+            toast.SetAction(actionText, action);
+
+            return this.Show(toast, quadrant);
+        }
+
+        /// <summary>
+        /// Adds a toast to its stack and starts displaying it.
+        /// </summary>
+        /// <param name="toast">The toast to display.</param>
+        /// <param name="quadrant">The position to display the toast in.</param>
+        private ToastMessage Show(ToastMessage toast, ToastQuadrant quadrant)
+        {
             if (quadrant != ToastQuadrant.SystemTray)
             {
                 this.EnsureAdorner();
             }
-
-            var toast = new ToastMessage(title, message, severity, duration);
 
             if (quadrant == ToastQuadrant.SystemTray)
             {

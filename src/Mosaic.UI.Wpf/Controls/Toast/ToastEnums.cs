@@ -105,7 +105,12 @@ namespace Mosaic.UI.Wpf.Controls
         /// <summary>
         /// The toast was dismissed from code.
         /// </summary>
-        Programmatic
+        Programmatic,
+
+        /// <summary>
+        /// The user clicked the toast's action button.
+        /// </summary>
+        ActionInvoked
     }
 
     /// <summary>

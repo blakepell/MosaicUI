@@ -31,6 +31,7 @@ namespace Mosaic.UI.Wpf.Controls
         };
 
         private DispatcherTimer? _dismissTimer;
+        private Action? _action;
         private bool _isDismissed;
 
         /// <summary>
@@ -89,6 +90,18 @@ namespace Mosaic.UI.Wpf.Controls
         public event EventHandler<ToastDismissedEventArgs>? Dismissed;
 
         /// <summary>
+        /// Shows a button on the toast that dismisses it and runs an action.
+        /// </summary>
+        /// <param name="text">The text of the button.</param>
+        /// <param name="action">The action to run when the button is clicked.</param>
+        internal void SetAction(string text, Action action)
+        {
+            _action = action;
+            actionButton.Content = text;
+            actionButton.Visibility = Visibility.Visible;
+        }
+
+        /// <summary>
         /// Called by the manager when the toast has been added to the visual tree.  Runs the
         /// entrance animation and starts the auto-dismiss timer if a duration was provided.
         /// </summary>
@@ -138,6 +151,23 @@ namespace Mosaic.UI.Wpf.Controls
         private void OnCloseButtonClick(object sender, RoutedEventArgs e)
         {
             this.Dismiss(ToastDismissReason.ClosedByUser);
+        }
+
+        /// <summary>
+        /// Occurs when the action button is clicked.
+        /// </summary>
+        /// <param name="sender">The sender of the event.</param>
+        /// <param name="e">The <see cref="RoutedEventArgs"/> that contains the event data.</param>
+        private void OnActionButtonClick(object sender, RoutedEventArgs e)
+        {
+            // The button can still be activated from the keyboard while the toast fades out.
+            if (_isDismissed)
+            {
+                return;
+            }
+
+            this.Dismiss(ToastDismissReason.ActionInvoked);
+            _action?.Invoke();
         }
     }
 }

@@ -195,8 +195,7 @@ public partial class MainWindow
         FolderGrid.ItemsSource = null;
         SheetLayer.Visibility = Visibility.Collapsed;
         SheetContent.Content = null;
-        _noticeTimer.Stop();
-        Notice.Visibility = Visibility.Collapsed;
+        _toasts.DismissAll();
         PinnedGrid.JumpToPage(0);
     }
 

@@ -28,20 +28,20 @@ namespace Launcher;
 public partial class MainWindow : Window, IDisposable
 {
     private const string IconGlyphFont = "IconFont";
+    private static readonly TimeSpan ToastDuration = TimeSpan.FromSeconds(7);
 
     private readonly LauncherViewModel _viewModel = AppServices.GetRequiredService<LauncherViewModel>();
     private readonly ScriptHost _scripts = AppServices.GetRequiredService<ScriptHost>();
     private readonly ThemeManager _themes = AppServices.GetRequiredService<ThemeManager>();
     private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _wallpaperTimer = new() { Interval = TimeSpan.FromSeconds(1.5) };
-    private readonly DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(7) };
     private readonly DispatcherTimer _taskbarTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
+    private readonly ToastManager _toasts;
     private readonly TrayIcon _tray;
 
     private HotKeyListener? _hotKeyListener;
     private HashSet<HotKey> _hotKeys = [];
     private (string, DateTime) _wallpaper;
-    private Action? _noticeAction;
     private int _dialogCount;
     private bool _isAdding;
     private bool _isDisposed;
@@ -55,6 +55,7 @@ public partial class MainWindow : Window, IDisposable
     {
         this.DataContext = _viewModel;
         this.InitializeComponent();
+        _toasts = new ToastManager(ToastSurface);
 
         new WindowInteropHelper(this).EnsureHandle();
         this.ApplyTaskbarButton();
@@ -62,7 +63,6 @@ public partial class MainWindow : Window, IDisposable
         _tray = this.CreateTrayIcon();
         _saveTimer.Tick += (_, _) => this.SaveNow();
         _wallpaperTimer.Tick += (_, _) => this.RefreshWallpaper();
-        _noticeTimer.Tick += (_, _) => this.HideNotice();
         _taskbarTimer.Tick += (_, _) => this.WatchTaskbar();
         _viewModel.PropertyChanged += this.ViewModel_OnPropertyChanged;
         this.Settings.PropertyChanged += this.Settings_OnPropertyChanged;
@@ -195,7 +195,7 @@ public partial class MainWindow : Window, IDisposable
 
         if (_hotKeyListener is { IsActive: false })
         {
-            this.ShowNotice("Windows did not allow the launcher to use hot keys. Use the tray icon instead.");
+            this.ShowToast(ToastSeverity.Error, "Hot keys are not available", "Windows did not allow the launcher to use hot keys. Use the tray icon instead.");
         }
     }
 
@@ -255,7 +255,7 @@ public partial class MainWindow : Window, IDisposable
                                            or System.Runtime.InteropServices.COMException or ArgumentException)
             {
                 Trace.TraceWarning("The backdrop image {0} could not be read: {1}", path, ex.Message);
-                this.ShowNotice("The backdrop image could not be opened, so the desktop background is used.");
+                this.ShowToast(ToastSeverity.Error, "The backdrop image could not be opened", "The desktop background is used instead.");
             }
         }
 
@@ -410,13 +410,14 @@ public partial class MainWindow : Window, IDisposable
     {
         if (item.Command is { } command)
         {
+            ToastMessage? progressToast = null;
             if (command.KeepsLauncherOpen)
             {
                 // Go back to the tiles, where the user can see what the command does.
                 _viewModel.SearchText = "";
                 if (command.Progress is { } progress)
                 {
-                    this.ShowNotice(progress);
+                    progressToast = this.ShowToast(ToastSeverity.Info, progress);
                 }
             }
             else if (!this.StaysOpen)
@@ -428,13 +429,17 @@ public partial class MainWindow : Window, IDisposable
             {
                 if (await command.ExecuteAsync(this) is { } message)
                 {
-                    this.ShowNotice(message);
+                    this.ShowToast(ToastSeverity.Success, message);
                 }
             }
             catch (Exception ex)
             {
                 this.OpenLauncher();
-                this.ShowNotice($"{command.Name} failed. {ex.Message}");
+                this.ShowToast(ToastSeverity.Error, $"{command.Name} failed", ex.Message);
+            }
+            finally
+            {
+                progressToast?.Dismiss();
             }
 
             return;
@@ -467,14 +472,14 @@ public partial class MainWindow : Window, IDisposable
         else if (result.Error is { } error)
         {
             this.OpenLauncher();
-            var message = $"{item.Name} could not be opened. {error}";
+            var title = $"{item.Name} could not be opened";
             if (item.IsTyped)
             {
-                this.ShowNotice(message);
+                this.ShowToast(ToastSeverity.Error, title, error);
             }
             else
             {
-                this.ShowNotice(message, "Properties", () => this.ShowProperties(item));
+                this.ShowToast(ToastSeverity.Error, title, error, "Properties", () => this.ShowProperties(item));
             }
         }
     }
@@ -506,7 +511,7 @@ public partial class MainWindow : Window, IDisposable
         {
             // A macro key can run it while the launcher is closed.
             this.OpenLauncher();
-            this.ShowNotice($"{item.Name} is still running.", "Stop", () => _scripts.Stop(item));
+            this.ShowToast(ToastSeverity.Info, $"{item.Name} is still running", "", "Stop", () => _scripts.Stop(item));
             return;
         }
 
@@ -524,7 +529,7 @@ public partial class MainWindow : Window, IDisposable
         if ((await run).Error is { } error)
         {
             this.OpenLauncher();
-            this.ShowNotice($"{item.Name} failed. {error}", "Edit", () => this.EditScript(item));
+            this.ShowToast(ToastSeverity.Error, $"{item.Name} failed", error, "Edit", () => this.EditScript(item));
         }
     }
 
@@ -597,7 +602,7 @@ public partial class MainWindow : Window, IDisposable
         }
 
         this.ItemsChanged();
-        this.ShowNotice($"Removed {item.Name}", "Undo", () =>
+        this.ShowToast(ToastSeverity.Success, $"Removed {item.Name}", "", "Undo", () =>
         {
             // Saving a script in its editor also puts it back.
             if (!this.HasItem(item))
@@ -808,11 +813,11 @@ public partial class MainWindow : Window, IDisposable
         }
         catch (JsonException)
         {
-            this.ShowNotice($"{Path.GetFileName(dialog.FileName)} could not be imported. It is not a valid JSON file.");
+            this.ShowToast(ToastSeverity.Error, $"{Path.GetFileName(dialog.FileName)} could not be imported", "It is not a valid JSON file.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            this.ShowNotice($"{Path.GetFileName(dialog.FileName)} could not be imported. {ex.Message}");
+            this.ShowToast(ToastSeverity.Error, $"{Path.GetFileName(dialog.FileName)} could not be imported", ex.Message);
         }
     }
 
@@ -842,17 +847,17 @@ public partial class MainWindow : Window, IDisposable
                 this.ShowLastPage();
             }
 
-            var message = added.Count switch
+            var title = added.Count switch
             {
-                0 => "No items were imported.",
-                1 => "Imported 1 item.",
-                _ => $"Imported {added.Count:N0} items."
+                0 => "No items were imported",
+                1 => "Imported 1 item",
+                _ => $"Imported {added.Count:N0} items"
             };
-            this.ShowNotice(duplicates.Count switch
+            this.ShowToast(added.Count > 0 ? ToastSeverity.Success : ToastSeverity.Info, title, duplicates.Count switch
             {
-                0 => message,
-                1 => $"{message} 1 was already in the launcher.",
-                _ => $"{message} {duplicates.Count:N0} were already in the launcher."
+                0 => "",
+                1 => "1 was already in the launcher.",
+                _ => $"{duplicates.Count:N0} were already in the launcher."
             });
         }
         finally
@@ -956,7 +961,7 @@ public partial class MainWindow : Window, IDisposable
         var path = IconService.FindOnPath(Environment.ExpandEnvironmentVariables(item.Target).Trim('"'));
         if (!File.Exists(path) && !Directory.Exists(path))
         {
-            this.ShowNotice($"{path} was not found.");
+            this.ShowToast(ToastSeverity.Error, "The file location could not be opened", $"{path} was not found.");
             return;
         }
 
@@ -1134,7 +1139,7 @@ public partial class MainWindow : Window, IDisposable
 
     #endregion
 
-    #region Folders, panels, and notices
+    #region Folders, panels, and toasts
 
     private void OpenFolder(LaunchItem folder)
     {
@@ -1248,7 +1253,7 @@ public partial class MainWindow : Window, IDisposable
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
         {
-            this.ShowNotice($"The settings folder could not be opened. {ex.Message}");
+            this.ShowToast(ToastSeverity.Error, "The settings folder could not be opened", ex.Message);
             return;
         }
 
@@ -1262,11 +1267,11 @@ public partial class MainWindow : Window, IDisposable
     {
         try
         {
-            this.ShowNotice($"Saved {Path.GetFileName(App.BackUpSettings())}");
+            this.ShowToast(ToastSeverity.Success, "Settings backed up", $"Saved {Path.GetFileName(App.BackUpSettings())}");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            this.ShowNotice($"The settings could not be backed up. {ex.Message}");
+            this.ShowToast(ToastSeverity.Error, "The settings could not be backed up", ex.Message);
         }
     }
 
@@ -1345,35 +1350,19 @@ public partial class MainWindow : Window, IDisposable
         grid.PageIndex = grid.PageCount - 1;
     }
 
-    private void ShowNotice(string message, string? actionText = null, Action? action = null)
+    /// <summary>
+    /// Shows a toast in the top right corner of the launcher. It closes by itself, or when the launcher closes.
+    /// </summary>
+    /// <param name="severity">Whether it reports an error, something that succeeded, or anything else.</param>
+    /// <param name="title">What happened.</param>
+    /// <param name="message">The details, such as the reason for an error.</param>
+    /// <param name="actionText">The text of the toast's button, if it has one.</param>
+    /// <param name="action">What the button does.</param>
+    private ToastMessage ShowToast(ToastSeverity severity, string title, string message = "", string? actionText = null, Action? action = null)
     {
-        _noticeAction = action;
-        NoticeText.Text = message;
-        NoticeAction.Content = actionText;
-        NoticeAction.Visibility = action is null ? Visibility.Collapsed : Visibility.Visible;
-        Notice.Visibility = Visibility.Visible;
-        Motion.Animate(Notice, OpacityProperty, 1, 180);
-        _noticeTimer.Stop();
-        _noticeTimer.Start();
-    }
-
-    private void HideNotice()
-    {
-        _noticeTimer.Stop();
-        Motion.Animate(Notice, OpacityProperty, 0, 150, true, () =>
-        {
-            if (!_noticeTimer.IsEnabled)
-            {
-                Notice.Visibility = Visibility.Collapsed;
-            }
-        });
-    }
-
-    private void NoticeAction_OnClick(object sender, RoutedEventArgs e)
-    {
-        var action = _noticeAction;
-        this.HideNotice();
-        action?.Invoke();
+        return actionText is null || action is null
+            ? _toasts.Show(title, message, severity, ToastDuration, ToastQuadrant.TopRight)
+            : _toasts.Show(title, message, severity, ToastDuration, ToastQuadrant.TopRight, actionText, action);
     }
 
     #endregion

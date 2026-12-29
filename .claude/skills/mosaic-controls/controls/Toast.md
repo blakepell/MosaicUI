@@ -18,6 +18,7 @@ Transient notification cards displayed in an adorner overlaying a host element. 
 | `static UIElement? FindHost(DependencyObject? element)` | Resolves the top-most toast host: the window's content, else the outermost `AdornerDecorator` child. |
 | `ToastManager(UIElement adornedElement)` | Creates a manager over a specific element. |
 | `ToastMessage Show(string title, string message, ToastSeverity severity = Info, TimeSpan? duration = null, ToastQuadrant quadrant = BottomRight)` | Shows a toast and returns it. A `null` duration keeps it open until the user closes it. |
+| `ToastMessage Show(string title, string message, ToastSeverity severity, TimeSpan? duration, ToastQuadrant quadrant, string actionText, Action action)` | Shows a toast with a button that dismisses it and runs `action`. |
 | `void DismissAll()` | Dismisses every open toast. |
 | `UIElement AdornedElement` / `int ActiveCount` | Host element / number of toasts currently displayed. |
 | `event EventHandler? ToastShown` / `AllDismissed` | Raised when a toast is shown / when the last one is dismissed. |
@@ -37,7 +38,7 @@ Transient notification cards displayed in an adorner overlaying a host element. 
 |---|---|
 | `ToastSeverity` | `Success`, `Info`, `Warning`, `Error` — determines color scheme and Segoe MDL2 glyph. |
 | `ToastQuadrant` | `TopLeft`, `TopMiddle`, `TopRight`, `Center`, `BottomLeft`, `BottomMiddle`, `BottomRight`, `SystemTray` (topmost window above the system tray of the primary monitor; the only position outside the host element). |
-| `ToastDismissReason` | `Timeout`, `ClosedByUser`, `Programmatic`. |
+| `ToastDismissReason` | `Timeout`, `ClosedByUser`, `Programmatic`, `ActionInvoked`. |
 
 ## Example
 

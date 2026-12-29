@@ -9,6 +9,7 @@
  */
 
 using Launcher.Controls;
+using Mosaic.UI.Wpf.Controls;
 
 namespace Launcher;
 
@@ -372,7 +373,7 @@ public partial class MainWindow
 
         if (added.Count > 0)
         {
-            this.ShowNotice(added.Count == 1 ? $"Added {added[0].Name}" : $"Added {added.Count} items");
+            this.ShowToast(ToastSeverity.Success, added.Count == 1 ? $"Added {added[0].Name}" : $"Added {added.Count} items");
         }
     }
 

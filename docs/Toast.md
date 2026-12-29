@@ -38,8 +38,21 @@ var toast = _toastManager.Show(
 
 toast.Dismissed += (_, e) =>
 {
-    // e.Reason is Timeout, ClosedByUser, or Programmatic.
+    // e.Reason is Timeout, ClosedByUser, Programmatic, or ActionInvoked.
 };
+```
+
+Add a button that dismisses the toast and runs an action:
+
+```csharp
+_toastManager.Show(
+    "Item removed",
+    "",
+    ToastSeverity.Success,
+    TimeSpan.FromSeconds(7),
+    ToastQuadrant.TopRight,
+    "Undo",
+    () => RestoreItem());
 ```
 
 For an application-wide instance, initialize the default manager once over a root element:
@@ -81,6 +94,6 @@ This is the only position displayed outside of the host element. The toast appea
 |---|---|
 | `ToastSeverity` | `Success`, `Info`, `Warning`, `Error` |
 | `ToastQuadrant` | `TopLeft`, `TopMiddle`, `TopRight`, `Center`, `BottomLeft`, `BottomMiddle`, `BottomRight`, `SystemTray` |
-| `ToastDismissReason` | `Timeout`, `ClosedByUser`, `Programmatic` |
+| `ToastDismissReason` | `Timeout`, `ClosedByUser`, `Programmatic`, `ActionInvoked` |
 
 Except for `SystemTray`, the host element must be loaded and beneath an `AdornerDecorator`; normal WPF window content satisfies this by default.
