@@ -36,7 +36,7 @@ Transient notification cards displayed in an adorner overlaying a host element. 
 | Type | Values |
 |---|---|
 | `ToastSeverity` | `Success`, `Info`, `Warning`, `Error` — determines color scheme and Segoe MDL2 glyph. |
-| `ToastQuadrant` | `TopLeft`, `TopMiddle`, `TopRight`, `Center`, `BottomLeft`, `BottomMiddle`, `BottomRight`. |
+| `ToastQuadrant` | `TopLeft`, `TopMiddle`, `TopRight`, `Center`, `BottomLeft`, `BottomMiddle`, `BottomRight`, `SystemTray` (topmost window above the system tray of the primary monitor; the only position outside the host element). |
 | `ToastDismissReason` | `Timeout`, `ClosedByUser`, `Programmatic`. |
 
 ## Example
@@ -59,7 +59,8 @@ ToastManager.ForElement(myButton)?.Show("Heads up", "Disk is nearly full.", Toas
 ## Notes
 
 - A toast with a duration auto-closes and shows **no** close button; a toast with `duration: null` shows a close button and stays until dismissed.
-- `Show` throws `InvalidOperationException` if no adorner layer exists above the host (the element must be loaded and inside an `AdornerDecorator` — window content is by default).
+- `SystemTray` toasts need no adorner layer, stay visible when the app is minimized, never take focus, and do not keep the app running. All managers on a UI thread share one stack (`ToastTrayHost.cs`).
+- For every other position, `Show` throws `InvalidOperationException` if no adorner layer exists above the host (the element must be loaded and inside an `AdornerDecorator` — window content is by default).
 - The toast host adorner is re-added to the top of the layer on every `Show`, so toasts stay above later adorners such as a [ModalDialog](ModalDialog.md) backdrop.
 - Per-host managers are held in a `ConditionalWeakTable`, so closed windows are not kept alive.
 - [CopyTextBox](CopyTextBox.md) can raise its own success/failure toasts via `ShowToast`.

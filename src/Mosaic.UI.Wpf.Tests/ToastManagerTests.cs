@@ -9,11 +9,14 @@
  */
 
 using System.Runtime.ExceptionServices;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Mosaic.UI.Wpf.Common;
 using Mosaic.UI.Wpf.Controls;
 using Xunit;
 
@@ -195,6 +198,89 @@ namespace Mosaic.UI.Wpf.Tests
                 // Layout rounding can move the stack by up to a pixel.
                 Assert.InRange(origin.X, x[column] - 1, x[column] + 1);
                 Assert.InRange(origin.Y, y[row] - 1, y[row] + 1);
+            });
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool GetWindowRect(IntPtr hWnd, out Win32.RECT rect);
+
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+        private static extern int GetWindowLong(IntPtr hWnd, int index);
+
+        /// <summary>
+        /// Pumps the dispatcher until the condition is met or five seconds have passed.
+        /// </summary>
+        private static void PumpUntil(Func<bool> condition)
+        {
+            var timeout = System.Diagnostics.Stopwatch.StartNew();
+
+            while (!condition() && timeout.Elapsed < TimeSpan.FromSeconds(5))
+            {
+                Pump();
+                Thread.Sleep(10);
+            }
+
+            Assert.True(condition());
+        }
+
+        [Fact]
+        public void Show_SystemTray_UsesATopmostWindowAboveTheTray()
+        {
+            WithWindow((window, grid) =>
+            {
+                // Not in a visual tree: the system tray does not need an adorner layer.
+                var manager = new ToastManager(new Grid());
+                var toast = manager.Show("Tray", "Message", ToastSeverity.Info, null, ToastQuadrant.SystemTray);
+                Pump();
+
+                var source = Assert.IsType<HwndSource>(PresentationSource.FromVisual(toast));
+                Assert.NotSame(PresentationSource.FromVisual(grid), source);
+
+                const int GWL_EXSTYLE = -20;
+                const int WS_EX_TOPMOST = 0x8;
+                Assert.NotEqual(0, GetWindowLong(source.Handle, GWL_EXSTYLE) & WS_EX_TOPMOST);
+
+                var workArea = ToastTrayHost.GetPrimaryWorkArea();
+                Assert.True(GetWindowRect(source.Handle, out var rect));
+                Assert.Equal(workArea.Right, rect.Right);
+                Assert.Equal(workArea.Bottom, rect.Bottom);
+
+                // The stack sits in the lower right corner, inside of the 16 pixel margin.  The stack is
+                // measured because the toast itself is offset while its entrance animation runs.
+                var root = (FrameworkElement)source.RootVisual;
+                var panel = Assert.IsType<StackPanel>(toast.Parent);
+                var corner = panel.TranslatePoint(new Point(panel.ActualWidth, panel.ActualHeight), root);
+                Assert.InRange(corner.X, root.ActualWidth - 17, root.ActualWidth - 15);
+                Assert.InRange(corner.Y, root.ActualHeight - 17, root.ActualHeight - 15);
+
+                toast.Dismiss();
+                PumpUntil(() => source.IsDisposed);
+                Assert.Equal(0, manager.ActiveCount);
+            });
+        }
+
+        [Fact]
+        public void DismissAll_SystemTray_LeavesToastsFromOtherManagers()
+        {
+            WithWindow((window, grid) =>
+            {
+                var first = new ToastManager(grid);
+                var second = new ToastManager(grid);
+                var firstToast = first.Show("First", "Message", ToastSeverity.Info, null, ToastQuadrant.SystemTray);
+                var secondToast = second.Show("Second", "Message", ToastSeverity.Info, null, ToastQuadrant.SystemTray);
+                Pump();
+
+                var source = (HwndSource)PresentationSource.FromVisual(secondToast);
+                Assert.Same(PresentationSource.FromVisual(firstToast), source);
+
+                first.DismissAll();
+                PumpUntil(() => first.ActiveCount == 0);
+
+                Assert.Equal(1, second.ActiveCount);
+                Assert.False(source.IsDisposed);
+
+                second.DismissAll();
+                PumpUntil(() => source.IsDisposed);
             });
         }
 

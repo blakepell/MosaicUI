@@ -49,6 +49,7 @@
                             <MenuItem Click="OnQuadrantClick" Header="Bottom Left" Tag="BottomLeft" />
                             <MenuItem Click="OnQuadrantClick" Header="Bottom Middle" Tag="BottomMiddle" />
                             <MenuItem Click="OnQuadrantClick" Header="Bottom Right" Tag="BottomRight" />
+                            <MenuItem Click="OnQuadrantClick" Header="System Tray" Tag="SystemTray" />
                         </MenuItem>
                         <Separator />
                         <MenuItem Click="OnDismissAllClick" Header="Dismiss All" />
@@ -146,6 +147,12 @@
                 Margin="0,0,8,8"
                 Click="OnBottomRightClick"
                 Content="Bottom Right" />
+            <controls:AccentButton
+                Width="130"
+                Margin="0,0,8,8"
+                Click="OnSystemTrayClick"
+                Content="System Tray"
+                ToolTip="Shown in a topmost window above the system tray on the primary monitor" />
         </WrapPanel>
 
         <controls:AccentButton

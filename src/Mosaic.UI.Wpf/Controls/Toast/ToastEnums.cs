@@ -40,6 +40,7 @@ namespace Mosaic.UI.Wpf.Controls
     /// The position on the host surface a toast is displayed in.  Corner positions are aligned
     /// to the closest sides of the surface, the middle positions are centered horizontally along
     /// the top or bottom edge and <see cref="Center"/> is centered both ways.
+    /// <see cref="SystemTray"/> is displayed on the desktop instead of the host surface.
     /// </summary>
     public enum ToastQuadrant
     {
@@ -76,7 +77,14 @@ namespace Mosaic.UI.Wpf.Controls
         /// <summary>
         /// Centered both horizontally and vertically.
         /// </summary>
-        Center
+        Center,
+
+        /// <summary>
+        /// Above the system tray on the primary monitor, in a topmost window of its own.  This is
+        /// the only position displayed outside of the host surface, so the toast is visible even
+        /// when the application is minimized or behind other windows.
+        /// </summary>
+        SystemTray
     }
 
     /// <summary>

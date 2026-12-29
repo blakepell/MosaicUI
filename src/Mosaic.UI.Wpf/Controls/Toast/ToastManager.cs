@@ -17,13 +17,15 @@ namespace Mosaic.UI.Wpf.Controls
     /// Displays <see cref="ToastMessage"/> notifications in an adorner that overlays a host
     /// element.  Toasts stack within their <see cref="ToastQuadrant"/> (newest closest to the
     /// edge, or on top when centered) and remaining toasts shift to fill the gap when one closes.
+    /// <see cref="ToastQuadrant.SystemTray"/> toasts are displayed in a topmost window above the
+    /// system tray instead of over the host element.
     /// </summary>
     public class ToastManager
     {
         private readonly UIElement _adornedElement;
         private readonly Dictionary<ToastQuadrant, StackPanel> _panels = new();
         private ToastHostAdorner? _adorner;
-        private int _activeCount;
+        private readonly List<ToastMessage> _toasts = new();
 
         /// <summary>
         /// The managers created by <see cref="ForElement"/>, one per host surface, so every caller
@@ -65,7 +67,7 @@ namespace Mosaic.UI.Wpf.Controls
         /// <summary>
         /// The number of toasts currently being displayed.
         /// </summary>
-        public int ActiveCount => _activeCount;
+        public int ActiveCount => _toasts.Count;
 
         /// <summary>
         /// Gets the manager for the top most toast surface above <paramref name="element"/>, creating
@@ -172,11 +174,37 @@ namespace Mosaic.UI.Wpf.Controls
         public ToastMessage Show(string title, string message, ToastSeverity severity = ToastSeverity.Info,
             TimeSpan? duration = null, ToastQuadrant quadrant = ToastQuadrant.BottomRight)
         {
-            this.EnsureAdorner();
+            if (quadrant != ToastQuadrant.SystemTray)
+            {
+                this.EnsureAdorner();
+            }
 
             var toast = new ToastMessage(title, message, severity, duration);
-            toast.Dismissed += this.OnToastDismissed;
 
+            if (quadrant == ToastQuadrant.SystemTray)
+            {
+                ToastTrayHost.Add(toast);
+            }
+            else
+            {
+                this.AddToPanel(toast, quadrant);
+            }
+
+            toast.Dismissed += this.OnToastDismissed;
+            _toasts.Add(toast);
+            toast.BeginDisplay();
+            this.ToastShown?.Invoke(this, EventArgs.Empty);
+
+            return toast;
+        }
+
+        /// <summary>
+        /// Adds a toast to the stack for a position on the host surface.
+        /// </summary>
+        /// <param name="toast">The toast to add.</param>
+        /// <param name="quadrant">The position on the host surface.</param>
+        private void AddToPanel(ToastMessage toast, ToastQuadrant quadrant)
+        {
             // Newest toast sits closest to the edge: first child for the top positions
             // (stacking downward), last child for the bottom positions (stacking upward).
             // The center stack also puts the newest first.
@@ -190,20 +218,14 @@ namespace Mosaic.UI.Wpf.Controls
             {
                 panel.Children.Insert(0, toast);
             }
-
-            _activeCount++;
-            toast.BeginDisplay();
-            this.ToastShown?.Invoke(this, EventArgs.Empty);
-
-            return toast;
         }
 
         /// <summary>
-        /// Dismisses every open toast.
+        /// Dismisses every open toast shown by this manager.
         /// </summary>
         public void DismissAll()
         {
-            foreach (var toast in _panels.Values.SelectMany(p => p.Children.OfType<ToastMessage>()).ToList())
+            foreach (var toast in _toasts.ToList())
             {
                 toast.Dismiss();
             }
@@ -228,11 +250,11 @@ namespace Mosaic.UI.Wpf.Controls
                 panel.Children.Remove(toast);
             }
 
-            _activeCount--;
+            ToastTrayHost.CloseIfEmpty();
+            _toasts.Remove(toast);
 
-            if (_activeCount <= 0)
+            if (_toasts.Count == 0)
             {
-                _activeCount = 0;
                 this.AllDismissed?.Invoke(this, EventArgs.Empty);
             }
         }

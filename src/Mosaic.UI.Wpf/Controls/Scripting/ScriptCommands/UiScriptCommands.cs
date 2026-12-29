@@ -41,9 +41,9 @@ public class UiScriptCommands
     /// <param name="message">The message body.</param>
     /// <param name="severity">Success, Info, Warning or Error (case-insensitive).</param>
     /// <param name="durationMs">How long the toast stays open; zero or less keeps it open until closed.</param>
-    /// <param name="quadrant">TopLeft, TopMiddle, TopRight, Center, BottomLeft, BottomMiddle or BottomRight (case-insensitive).</param>
+    /// <param name="quadrant">TopLeft, TopMiddle, TopRight, Center, BottomLeft, BottomMiddle, BottomRight or SystemTray (case-insensitive).</param>
     [ScriptModuleMethod(Name = nameof(ShowToast),
-        Description = "Displays a toast notification. Severity: Success, Info, Warning, Error. Quadrant: TopLeft, TopMiddle, TopRight, Center, BottomLeft, BottomMiddle, BottomRight. A durationMs of 0 or less stays open until closed.",
+        Description = "Displays a toast notification. Severity: Success, Info, Warning, Error. Quadrant: TopLeft, TopMiddle, TopRight, Center, BottomLeft, BottomMiddle, BottomRight, SystemTray. A durationMs of 0 or less stays open until closed.",
         ParameterCount = 5)]
     public void ShowToast(string title, string message, string severity = "Info", int durationMs = 5000, string quadrant = "BottomRight")
     {

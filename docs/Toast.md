@@ -49,6 +49,19 @@ ToastManager.Initialize(MainGrid);
 ToastManager.Default?.Show("Ready", "Notifications are enabled.");
 ```
 
+Show a toast on the desktop, above the system tray of the primary monitor, with `ToastQuadrant.SystemTray`:
+
+```csharp
+_toastManager.Show(
+    "Download complete",
+    "Your file is ready.",
+    ToastSeverity.Success,
+    TimeSpan.FromSeconds(6),
+    ToastQuadrant.SystemTray);
+```
+
+This is the only position displayed outside of the host element. The toast appears in its own topmost window, so it is visible when the application is minimized or behind other windows. It does not take focus, and an open toast does not keep the application running. Managers on the same UI thread share one system tray stack.
+
 ## Key members
 
 | Member | Description |
@@ -67,7 +80,7 @@ ToastManager.Default?.Show("Ready", "Notifications are enabled.");
 | Type | Values |
 |---|---|
 | `ToastSeverity` | `Success`, `Info`, `Warning`, `Error` |
-| `ToastQuadrant` | `TopLeft`, `TopMiddle`, `TopRight`, `Center`, `BottomLeft`, `BottomMiddle`, `BottomRight` |
+| `ToastQuadrant` | `TopLeft`, `TopMiddle`, `TopRight`, `Center`, `BottomLeft`, `BottomMiddle`, `BottomRight`, `SystemTray` |
 | `ToastDismissReason` | `Timeout`, `ClosedByUser`, `Programmatic` |
 
-The host element must be loaded and beneath an `AdornerDecorator`; normal WPF window content satisfies this by default.
+Except for `SystemTray`, the host element must be loaded and beneath an `AdornerDecorator`; normal WPF window content satisfies this by default.

@@ -99,6 +99,8 @@ namespace MosaicWpfDemo.Views.Examples
 
         private void OnBottomRightClick(object sender, RoutedEventArgs e) => this.ShowToast(_severity, _duration, ToastQuadrant.BottomRight);
 
+        private void OnSystemTrayClick(object sender, RoutedEventArgs e) => this.ShowToast(_severity, _duration, ToastQuadrant.SystemTray);
+
         private void OnDismissAllClick(object sender, RoutedEventArgs e)
         {
             _toastManager?.DismissAll();
