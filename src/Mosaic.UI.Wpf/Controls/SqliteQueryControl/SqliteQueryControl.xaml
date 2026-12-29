@@ -209,6 +209,16 @@
                                             </i:Interaction.Behaviors>
                                             <Image Source="pack://application:,,,/Mosaic.UI.Wpf;component/Assets/save-32.png" Style="{StaticResource Mosaic.SqliteQueryControl.ToolBarImage}" />
                                         </Button>
+                                        <Button
+                                            x:Name="ExportToExcelButton"
+                                            AutomationProperties.Name="Export to Excel"
+                                            Command="{Binding ExportToExcelCommand, RelativeSource={RelativeSource TemplatedParent}}"
+                                            Style="{StaticResource Mosaic.SqliteQueryControl.ToolBarButton}"
+                                            ToolTip="Export to Excel"
+                                            ToolTipService.ShowOnDisabled="True"
+                                            Visibility="{Binding ShowExportOptions, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Mosaic.SqliteQueryControl.BooleanToVisibility}}">
+                                            <Image Source="pack://application:,,,/Mosaic.UI.Wpf;component/Assets/excel-48.png" Style="{StaticResource Mosaic.SqliteQueryControl.ToolBarImage}" />
+                                        </Button>
                                         <Separator Visibility="{Binding ShowExportOptions, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Mosaic.SqliteQueryControl.BooleanToVisibility}}" />
                                         <controls:ExecutionControl
                                             x:Name="PART_ExecutionControl"

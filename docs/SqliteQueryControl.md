@@ -49,6 +49,10 @@ Only the first result set is shown. `StatusText` reports the outcome — a recor
 
 By default the schema is reloaded after every query so DDL typed into the editor shows up in the explorer immediately. Set `RefreshSchemaAfterQuery` to `false` against a large database where that round trip is not worth paying for on every run.
 
+## Exporting to Excel
+
+The Excel button beside the save menu (`ExportToExcelCommand` / `ExportToExcelAsync`) writes the results in the grid to an `.xlsx` workbook without running the query again. When no query has been run yet, the editor's query is executed first and its results are exported; if it fails, `StatusText` shows the error and no file is written. Set `ShowExportOptions` to `false` to hide both the save menu and the Excel button.
+
 ## Database explorer
 
 The tree shows the database root, a **Tables** and a **Views** folder, each object, and each object's columns annotated with type and primary-key role. The refresh button in the tool bar above it reloads the schema, as does the `RefreshSchemaCommand`.

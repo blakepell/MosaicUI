@@ -75,7 +75,7 @@
                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                     Watermark="Search your programs" />
 
-                <!--  #region Pinned items  -->
+                <!--#region Pinned items-->
                 <Grid
                     x:Name="PinnedView"
                     Grid.Row="1"
@@ -174,9 +174,9 @@
                         </StackPanel>
                     </StackPanel>
                 </Grid>
-                <!--  #endregion  -->
+                <!--#endregion-->
 
-                <!--  #region Search results  -->
+                <!--#region Search results-->
                 <Grid
                     x:Name="ResultsView"
                     Grid.Row="1"
@@ -233,7 +233,7 @@
                         </TextBlock.Style>
                     </TextBlock>
                 </Grid>
-                <!--  #endregion  -->
+                <!--#endregion-->
 
                 <Border
                     Grid.Row="3"
@@ -277,7 +277,7 @@
                     </DockPanel>
                 </Border>
 
-                <!--  #region Open folder  -->
+                <!--#region Open folder-->
                 <Grid
                     x:Name="FolderLayer"
                     Grid.RowSpan="4"
@@ -337,9 +337,9 @@
                         </StackPanel>
                     </Border>
                 </Grid>
-                <!--  #endregion  -->
+                <!--#endregion-->
 
-                <!--  #region Settings, properties, and the app picker  -->
+                <!--#region Settings, properties, and the app picker-->
                 <Grid
                     x:Name="SheetLayer"
                     Grid.RowSpan="4"
@@ -383,7 +383,7 @@
                         </DockPanel>
                     </Border>
                 </Grid>
-                <!--  #endregion  -->
+                <!--#endregion-->
 
                 <Border
                     x:Name="Notice"

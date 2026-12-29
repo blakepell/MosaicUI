@@ -271,11 +271,11 @@ namespace Mosaic.UI.Wpf.Controls
             new FrameworkPropertyMetadata(true));
 
         /// <summary>
-        /// Gets or sets a value indicating whether the save and export menu is visible.
+        /// Gets or sets a value indicating whether the save menu and the Excel export button are visible.
         /// Defaults to <see langword="true"/>.
         /// </summary>
         [Category("Behavior")]
-        [Description("Whether the save and export menu is visible.")]
+        [Description("Whether the save menu and the Excel export button are visible.")]
         public bool ShowExportOptions
         {
             get => (bool)this.GetValue(ShowExportOptionsProperty);
@@ -669,8 +669,32 @@ namespace Mosaic.UI.Wpf.Controls
         /// <summary>
         /// Prompts for a destination and creates an Excel workbook from the current query results.
         /// </summary>
+        /// <remarks>
+        /// Results that are already loaded are exported as they are, without running the query again.
+        /// When there are none the editor's query is executed first, and if it fails or is cancelled
+        /// nothing is exported and <see cref="StatusText"/> reports why.
+        /// </remarks>
+        /// <returns>A task that completes once the workbook is written or the export is abandoned.</returns>
         public async Task ExportToExcelAsync()
         {
+            if (_dataTable == null)
+            {
+                await this.ExecuteEditorQueryAsync();
+
+                if (_dataTable == null)
+                {
+                    // The query was empty, failed, or was cancelled; StatusText already says which.
+                    return;
+                }
+            }
+
+            if (_dataTable.Columns.Count == 0)
+            {
+                // Deliberately not re-run: the last statement may have been an INSERT or an UPDATE.
+                this.StatusText = "No tabular results are available to save.";
+                return;
+            }
+
             await this.SaveResultsAsync(
                 "Export Results to Excel",
                 "Excel Workbook (*.xlsx)|*.xlsx",
@@ -679,7 +703,8 @@ namespace Mosaic.UI.Wpf.Controls
                 {
                     await using var excel = new ExcelWriter(path);
                     await excel.AddSheetAsync(dataTable, "Sheet1");
-                });
+                },
+                refreshResults: false);
         }
 
         /// <summary>
@@ -719,14 +744,15 @@ namespace Mosaic.UI.Wpf.Controls
         }
 
         /// <summary>
-        /// Prompts for a destination, refreshes the current result set, and writes it with the
-        /// supplied exporter.
+        /// Prompts for a destination, optionally refreshes the current result set, and writes it with
+        /// the supplied exporter.
         /// </summary>
         /// <param name="title">The Save dialog title.</param>
         /// <param name="filter">The Save dialog file type filter.</param>
         /// <param name="defaultExtension">The default file extension for the export format.</param>
         /// <param name="saveAsync">The format-specific writer.</param>
-        private async Task SaveResultsAsync(string title, string filter, string defaultExtension, Func<DataTable, string, Task> saveAsync)
+        /// <param name="refreshResults">Whether to run the editor's query again before saving.</param>
+        private async Task SaveResultsAsync(string title, string filter, string defaultExtension, Func<DataTable, string, Task> saveAsync, bool refreshResults = true)
         {
             var dialog = new SaveFileDialog
             {
@@ -743,7 +769,11 @@ namespace Mosaic.UI.Wpf.Controls
             }
 
             string path = dialog.FileName;
-            await this.ExecuteEditorQueryAsync();
+
+            if (refreshResults)
+            {
+                await this.ExecuteEditorQueryAsync();
+            }
 
             if (_dataTable == null || _dataTable.Columns.Count == 0)
             {

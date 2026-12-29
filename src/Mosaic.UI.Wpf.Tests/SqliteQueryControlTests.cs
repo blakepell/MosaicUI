@@ -576,6 +576,134 @@ namespace Mosaic.UI.Wpf.Tests
 
         #endregion
 
+        #region Excel export
+
+        /// <summary>
+        /// Runs an export test against a realized control whose save dialog picks a temp file.
+        /// </summary>
+        private static void RunExcelExport(Func<SqliteQueryControl, Button, string, Task> body)
+        {
+            string path = CreateDatabase();
+            string workbook = Path.ChangeExtension(path, ".xlsx");
+
+            try
+            {
+                RunStaAsync(async () =>
+                {
+                    var control = Realize(new SqliteQueryControl());
+                    await control.OpenDatabaseAsync(path);
+
+                    control.ShowSaveDialog = dialog =>
+                    {
+                        dialog.FileName = workbook;
+                        return true;
+                    };
+
+                    var button = (Button)control.Template.FindName("ExportToExcelButton", control)!;
+                    Assert.Same(control.ExportToExcelCommand, button.Command);
+
+                    await body(control, button, workbook);
+                });
+            }
+            finally
+            {
+                File.Delete(workbook);
+                DeleteDatabase(path);
+            }
+        }
+
+        /// <summary>
+        /// Reads every XML part of the workbook's first sheet and shared strings as one string.
+        /// </summary>
+        private static string ReadWorkbook(string workbook)
+        {
+            using var archive = System.IO.Compression.ZipFile.OpenRead(workbook);
+
+            return string.Concat(archive.Entries.Where(x => x.Name is "sheet1.xml" or "sharedStrings.xml").Select(x =>
+            {
+                using var reader = new StreamReader(x.Open());
+                return reader.ReadToEnd();
+            }));
+        }
+
+        [Fact]
+        public void ExportToExcel_ExecutesTheEditorQuery_WhenNothingHasBeenRun()
+        {
+            RunExcelExport(async (control, _, workbook) =>
+            {
+                control.QueryText = "SELECT Title FROM Album;";
+                await control.ExportToExcelCommand.ExecuteAsync(null);
+
+                string content = ReadWorkbook(workbook);
+                Assert.Contains("Title", content);
+                Assert.Contains("Drukqs", content);
+            });
+        }
+
+        [Fact]
+        public void ExportToExcel_ExportsLoadedResults_WithoutRunningTheEditorQuery()
+        {
+            RunExcelExport(async (control, _, workbook) =>
+            {
+                await control.ExecuteQueryAsync("SELECT Title FROM Album;");
+
+                int runs = 0;
+                control.QueryCompleted += (_, _) => runs++;
+                control.QueryText = "SELECT Name FROM Artist;";
+                await control.ExportToExcelCommand.ExecuteAsync(null);
+
+                string content = ReadWorkbook(workbook);
+                Assert.Equal(0, runs);
+                Assert.Contains("Drukqs", content);
+                Assert.DoesNotContain("Tycho", content);
+            });
+        }
+
+        [Fact]
+        public void ExportToExcel_ReportsTheError_AndDoesNotPrompt_WhenTheQueryIsInvalid()
+        {
+            RunExcelExport(async (control, _, workbook) =>
+            {
+                bool prompted = false;
+                control.ShowSaveDialog = _ => prompted = true;
+                control.QueryText = "SELECT * FROM Missing;";
+                await control.ExportToExcelCommand.ExecuteAsync(null);
+
+                Assert.False(prompted);
+                Assert.False(File.Exists(workbook));
+                Assert.Contains("Missing", control.StatusText);
+            });
+        }
+
+        [Fact]
+        public void ExportToExcel_DoesNotRepeatAStatementThatReturnedNoRowset()
+        {
+            RunExcelExport(async (control, _, workbook) =>
+            {
+                control.QueryText = "INSERT INTO Artist (Name) VALUES ('Boards of Canada');";
+                await control.ExportToExcelCommand.ExecuteAsync(null);
+                await control.ExportToExcelCommand.ExecuteAsync(null);
+                Assert.False(File.Exists(workbook));
+
+                await control.ExecuteQueryAsync("SELECT Name FROM Artist WHERE Name = 'Boards of Canada';");
+                Assert.StartsWith("1 record ", control.StatusText);
+            });
+        }
+
+        [Fact]
+        public void ExportToExcelButton_FollowsShowExportOptions()
+        {
+            RunExcelExport((control, button, _) =>
+            {
+                Assert.Equal(Visibility.Visible, button.Visibility);
+                control.ShowExportOptions = false;
+                Assert.Equal(Visibility.Collapsed, button.Visibility);
+                return Task.CompletedTask;
+            });
+        }
+
+        #endregion
+
         [Fact]
         public void SqliteLanguage_ResolvesItsHighlightingDefinition()
         {
