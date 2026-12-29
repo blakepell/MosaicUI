@@ -16,7 +16,7 @@ namespace Mosaic.UI.Wpf.Controls
     /// <summary>
     /// Displays <see cref="ToastMessage"/> notifications in an adorner that overlays a host
     /// element.  Toasts stack within their <see cref="ToastQuadrant"/> (newest closest to the
-    /// corner) and remaining toasts shift to fill the gap when one closes.
+    /// edge, or on top when centered) and remaining toasts shift to fill the gap when one closes.
     /// </summary>
     public class ToastManager
     {
@@ -167,7 +167,7 @@ namespace Mosaic.UI.Wpf.Controls
         /// How long the toast stays open.  When null the toast stays open until the user closes
         /// it via its close button.
         /// </param>
-        /// <param name="quadrant">The quadrant of the host surface to display the toast in.</param>
+        /// <param name="quadrant">The position on the host surface to display the toast in.</param>
         /// <returns>The toast, whose <see cref="ToastMessage.Dismissed"/> event the caller can handle.</returns>
         public ToastMessage Show(string title, string message, ToastSeverity severity = ToastSeverity.Info,
             TimeSpan? duration = null, ToastQuadrant quadrant = ToastQuadrant.BottomRight)
@@ -177,11 +177,12 @@ namespace Mosaic.UI.Wpf.Controls
             var toast = new ToastMessage(title, message, severity, duration);
             toast.Dismissed += this.OnToastDismissed;
 
-            // Newest toast sits closest to the corner: first child for top quadrants
-            // (stacking downward), last child for bottom quadrants (stacking upward).
+            // Newest toast sits closest to the edge: first child for the top positions
+            // (stacking downward), last child for the bottom positions (stacking upward).
+            // The center stack also puts the newest first.
             var panel = this.GetPanel(quadrant);
 
-            if (quadrant is ToastQuadrant.BottomLeft or ToastQuadrant.BottomRight)
+            if (quadrant is ToastQuadrant.BottomLeft or ToastQuadrant.BottomMiddle or ToastQuadrant.BottomRight)
             {
                 panel.Children.Add(toast);
             }
@@ -284,12 +285,18 @@ namespace Mosaic.UI.Wpf.Controls
             var panel = new StackPanel
             {
                 Margin = new Thickness(16),
-                HorizontalAlignment = quadrant is ToastQuadrant.TopLeft or ToastQuadrant.BottomLeft
-                    ? HorizontalAlignment.Left
-                    : HorizontalAlignment.Right,
-                VerticalAlignment = quadrant is ToastQuadrant.TopLeft or ToastQuadrant.TopRight
-                    ? VerticalAlignment.Top
-                    : VerticalAlignment.Bottom
+                HorizontalAlignment = quadrant switch
+                {
+                    ToastQuadrant.TopLeft or ToastQuadrant.BottomLeft => HorizontalAlignment.Left,
+                    ToastQuadrant.TopMiddle or ToastQuadrant.BottomMiddle or ToastQuadrant.Center => HorizontalAlignment.Center,
+                    _ => HorizontalAlignment.Right
+                },
+                VerticalAlignment = quadrant switch
+                {
+                    ToastQuadrant.TopLeft or ToastQuadrant.TopMiddle or ToastQuadrant.TopRight => VerticalAlignment.Top,
+                    ToastQuadrant.Center => VerticalAlignment.Center,
+                    _ => VerticalAlignment.Bottom
+                }
             };
 
             _panels[quadrant] = panel;

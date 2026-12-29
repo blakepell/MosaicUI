@@ -1,6 +1,6 @@
 # Toast / ToastManager
 
-`ToastManager` displays transient `ToastMessage` notification cards over a host element using the WPF adorner layer. Toasts can auto-dismiss after a duration or stay open until closed, support success/info/warning/error severities, and can be positioned in any corner of the host surface.
+`ToastManager` displays transient `ToastMessage` notification cards over a host element using the WPF adorner layer. Toasts can auto-dismiss after a duration or stay open until closed, support success/info/warning/error severities, and can be positioned in any corner, centered along the top or bottom edge, or in the center of the host surface.
 
 ## Basic usage
 
@@ -67,7 +67,7 @@ ToastManager.Default?.Show("Ready", "Notifications are enabled.");
 | Type | Values |
 |---|---|
 | `ToastSeverity` | `Success`, `Info`, `Warning`, `Error` |
-| `ToastQuadrant` | `TopLeft`, `TopRight`, `BottomLeft`, `BottomRight` |
+| `ToastQuadrant` | `TopLeft`, `TopMiddle`, `TopRight`, `Center`, `BottomLeft`, `BottomMiddle`, `BottomRight` |
 | `ToastDismissReason` | `Timeout`, `ClosedByUser`, `Programmatic` |
 
 The host element must be loaded and beneath an `AdornerDecorator`; normal WPF window content satisfies this by default.

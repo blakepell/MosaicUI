@@ -20,7 +20,7 @@
         <TextBlock
             Margin="0,0,0,12"
             Foreground="{DynamicResource {x:Static themes:MosaicTheme.ControlTextSecondaryForegroundBrush}}"
-            Text="Click Show Toast for a quick default, or use the drop-down to pick a severity, duration and screen quadrant." />
+            Text="Click Show Toast for a quick default, or use the drop-down to pick a severity, duration and screen position." />
 
         <StackPanel Orientation="Horizontal">
             <controls:SplitButton
@@ -41,10 +41,13 @@
                             <MenuItem Click="OnDurationClick" Header="Long (6s)" Tag="Long" />
                             <MenuItem Click="OnDurationClick" Header="Stay open until closed" Tag="Persist" />
                         </MenuItem>
-                        <MenuItem Header="Quadrant">
+                        <MenuItem Header="Position">
                             <MenuItem Click="OnQuadrantClick" Header="Top Left" Tag="TopLeft" />
+                            <MenuItem Click="OnQuadrantClick" Header="Top Middle" Tag="TopMiddle" />
                             <MenuItem Click="OnQuadrantClick" Header="Top Right" Tag="TopRight" />
+                            <MenuItem Click="OnQuadrantClick" Header="Center" Tag="Center" />
                             <MenuItem Click="OnQuadrantClick" Header="Bottom Left" Tag="BottomLeft" />
+                            <MenuItem Click="OnQuadrantClick" Header="Bottom Middle" Tag="BottomMiddle" />
                             <MenuItem Click="OnQuadrantClick" Header="Bottom Right" Tag="BottomRight" />
                         </MenuItem>
                         <Separator />
@@ -106,7 +109,7 @@
         <TextBlock
             Margin="0,8,0,6"
             FontWeight="SemiBold"
-            Text="Quadrant" />
+            Text="Position" />
         <WrapPanel>
             <controls:AccentButton
                 Width="130"
@@ -116,13 +119,28 @@
             <controls:AccentButton
                 Width="130"
                 Margin="0,0,8,8"
+                Click="OnTopMiddleClick"
+                Content="Top Middle" />
+            <controls:AccentButton
+                Width="130"
+                Margin="0,0,8,8"
                 Click="OnTopRightClick"
                 Content="Top Right" />
             <controls:AccentButton
                 Width="130"
                 Margin="0,0,8,8"
+                Click="OnCenterClick"
+                Content="Center" />
+            <controls:AccentButton
+                Width="130"
+                Margin="0,0,8,8"
                 Click="OnBottomLeftClick"
                 Content="Bottom Left" />
+            <controls:AccentButton
+                Width="130"
+                Margin="0,0,8,8"
+                Click="OnBottomMiddleClick"
+                Content="Bottom Middle" />
             <controls:AccentButton
                 Width="130"
                 Margin="0,0,8,8"

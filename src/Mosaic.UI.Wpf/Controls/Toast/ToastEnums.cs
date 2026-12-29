@@ -37,8 +37,9 @@ namespace Mosaic.UI.Wpf.Controls
     }
 
     /// <summary>
-    /// The quadrant of the host surface a toast is displayed in.  Toasts are aligned
-    /// to the corner of their quadrant (the closest sides of the screen).
+    /// The position on the host surface a toast is displayed in.  Corner positions are aligned
+    /// to the closest sides of the surface, the middle positions are centered horizontally along
+    /// the top or bottom edge and <see cref="Center"/> is centered both ways.
     /// </summary>
     public enum ToastQuadrant
     {
@@ -60,7 +61,22 @@ namespace Mosaic.UI.Wpf.Controls
         /// <summary>
         /// The lower right corner.
         /// </summary>
-        BottomRight
+        BottomRight,
+
+        /// <summary>
+        /// Centered horizontally along the top edge.
+        /// </summary>
+        TopMiddle,
+
+        /// <summary>
+        /// Centered horizontally along the bottom edge.
+        /// </summary>
+        BottomMiddle,
+
+        /// <summary>
+        /// Centered both horizontally and vertically.
+        /// </summary>
+        Center
     }
 
     /// <summary>

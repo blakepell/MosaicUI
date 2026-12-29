@@ -37,7 +37,7 @@ The control's default `Height` is `28`.
 |---|---|---|---|
 | `ShowToast` | `bool` | `false` | Show a toast reporting success/failure. Off by default. |
 | `ToastManager` | `ToastManager?` | `null` | Manager used. Falls back to `ToastManager.Default`, then `ToastManager.ForElement(this)`. |
-| `ToastQuadrant` | `ToastQuadrant` | `BottomRight` | Corner the toast appears in. |
+| `ToastQuadrant` | `ToastQuadrant` | `BottomRight` | Position the toast appears in. |
 | `ToastDuration` | `TimeSpan?` | 3 seconds | `null` keeps the toast open until the user closes it. |
 | `ToastSuccessTitle` / `ToastSuccessMessage` | `string` | `"Copied"` / `"The text was copied to the clipboard."` | Success toast text. |
 | `ToastErrorTitle` / `ToastErrorMessage` | `string` | `"Copy Failed"` / `"The text could not be copied to the clipboard."` | Failure toast text; the OS error message is appended. |

@@ -166,6 +166,38 @@ namespace Mosaic.UI.Wpf.Tests
             });
         }
 
+        [Theory]
+        [InlineData(ToastQuadrant.TopLeft, 0, 0, true)]
+        [InlineData(ToastQuadrant.TopMiddle, 1, 0, true)]
+        [InlineData(ToastQuadrant.TopRight, 2, 0, true)]
+        [InlineData(ToastQuadrant.Center, 1, 1, true)]
+        [InlineData(ToastQuadrant.BottomLeft, 0, 2, false)]
+        [InlineData(ToastQuadrant.BottomMiddle, 1, 2, false)]
+        [InlineData(ToastQuadrant.BottomRight, 2, 2, false)]
+        public void Show_PlacesTheStackAtTheRequestedPosition(ToastQuadrant quadrant, int column, int row, bool newestFirst)
+        {
+            WithWindow((window, grid) =>
+            {
+                var manager = new ToastManager(grid);
+                var first = manager.Show("First", "Message", ToastSeverity.Info, null, quadrant);
+                var second = manager.Show("Second", "Message", ToastSeverity.Info, null, quadrant);
+                Pump();
+
+                var panel = Assert.IsType<StackPanel>(first.Parent);
+                Assert.Same(panel, second.Parent);
+                Assert.Same(newestFirst ? second : first, panel.Children[0]);
+
+                // The leading, centered and trailing offsets for a stack with a 16 pixel margin.
+                var origin = panel.TranslatePoint(new Point(0, 0), grid);
+                double[] x = [16, (grid.ActualWidth - panel.ActualWidth) / 2, grid.ActualWidth - panel.ActualWidth - 16];
+                double[] y = [16, (grid.ActualHeight - panel.ActualHeight) / 2, grid.ActualHeight - panel.ActualHeight - 16];
+
+                // Layout rounding can move the stack by up to a pixel.
+                Assert.InRange(origin.X, x[column] - 1, x[column] + 1);
+                Assert.InRange(origin.Y, y[row] - 1, y[row] + 1);
+            });
+        }
+
         [Fact]
         public void Show_PlacesTheToastAboveAnOpenModalDialog()
         {

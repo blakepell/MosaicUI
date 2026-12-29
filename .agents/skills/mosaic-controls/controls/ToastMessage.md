@@ -22,7 +22,7 @@ A single toast notification card. Toasts either auto-dismiss after `Duration` el
 **Namespace:** `Mosaic.UI.Wpf.Controls`\
 **Source:** `src/Mosaic.UI.Wpf/Controls/Toast/ToastManager.cs`
 
-Displays `ToastMessage` notifications in an adorner that overlays a host element. Toasts stack within their `ToastQuadrant` (newest closest to the corner) and remaining toasts shift to fill the gap when one closes.
+Displays `ToastMessage` notifications in an adorner that overlays a host element. Toasts stack within their `ToastQuadrant` (newest closest to the edge, or on top when centered) and remaining toasts shift to fill the gap when one closes.
 
 ### API starting points
 

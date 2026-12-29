@@ -6,7 +6,7 @@
 
 ## Description
 
-Transient notification cards displayed in an adorner overlaying a host element. `ToastManager` owns the stacks; `ToastMessage` is a single card. Toasts stack within their `ToastQuadrant` (newest closest to the corner) and the remaining toasts shift up to fill the gap when one closes. Empty space in the overlay passes hit testing through to the UI beneath.
+Transient notification cards displayed in an adorner overlaying a host element. `ToastManager` owns the stacks; `ToastMessage` is a single card. Toasts stack within their `ToastQuadrant` (newest closest to the edge, or on top when centered) and the remaining toasts shift up to fill the gap when one closes. Empty space in the overlay passes hit testing through to the UI beneath.
 
 ## ToastManager
 
@@ -36,7 +36,7 @@ Transient notification cards displayed in an adorner overlaying a host element. 
 | Type | Values |
 |---|---|
 | `ToastSeverity` | `Success`, `Info`, `Warning`, `Error` — determines color scheme and Segoe MDL2 glyph. |
-| `ToastQuadrant` | `TopLeft`, `TopRight`, `BottomLeft`, `BottomRight`. |
+| `ToastQuadrant` | `TopLeft`, `TopMiddle`, `TopRight`, `Center`, `BottomLeft`, `BottomMiddle`, `BottomRight`. |
 | `ToastDismissReason` | `Timeout`, `ClosedByUser`, `Programmatic`. |
 
 ## Example

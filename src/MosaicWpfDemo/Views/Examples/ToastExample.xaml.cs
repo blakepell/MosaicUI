@@ -87,9 +87,15 @@ namespace MosaicWpfDemo.Views.Examples
 
         private void OnTopLeftClick(object sender, RoutedEventArgs e) => this.ShowToast(_severity, _duration, ToastQuadrant.TopLeft);
 
+        private void OnTopMiddleClick(object sender, RoutedEventArgs e) => this.ShowToast(_severity, _duration, ToastQuadrant.TopMiddle);
+
         private void OnTopRightClick(object sender, RoutedEventArgs e) => this.ShowToast(_severity, _duration, ToastQuadrant.TopRight);
 
+        private void OnCenterClick(object sender, RoutedEventArgs e) => this.ShowToast(_severity, _duration, ToastQuadrant.Center);
+
         private void OnBottomLeftClick(object sender, RoutedEventArgs e) => this.ShowToast(_severity, _duration, ToastQuadrant.BottomLeft);
+
+        private void OnBottomMiddleClick(object sender, RoutedEventArgs e) => this.ShowToast(_severity, _duration, ToastQuadrant.BottomMiddle);
 
         private void OnBottomRightClick(object sender, RoutedEventArgs e) => this.ShowToast(_severity, _duration, ToastQuadrant.BottomRight);
 
@@ -104,7 +110,7 @@ namespace MosaicWpfDemo.Views.Examples
             _toastManager ??= new ToastManager(this);
 
             var durationText = duration.HasValue ? $"{duration.Value.TotalSeconds:0}s" : "stays open";
-            _toastManager.Show($"{severity} Toast", $"Shown in the {quadrant} quadrant, {durationText}.", severity, duration, quadrant);
+            _toastManager.Show($"{severity} Toast", $"Position: {quadrant}, {durationText}.", severity, duration, quadrant);
 
             StatusTextBlock.Text = $"Showed a {severity} toast in {quadrant} ({durationText}).";
         }

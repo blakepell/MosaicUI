@@ -34,7 +34,7 @@ if (text != "") {
 | `message` | Body text. |
 | `severity` | `"Success"`, `"Info"`, `"Warning"`, or `"Error"`. |
 | `durationMs` | Positive milliseconds until dismissal; zero or negative keeps the toast open until closed. |
-| `quadrant` | `"TopLeft"`, `"TopRight"`, `"BottomLeft"`, or `"BottomRight"`. |
+| `quadrant` | `"TopLeft"`, `"TopMiddle"`, `"TopRight"`, `"Center"`, `"BottomLeft"`, `"BottomMiddle"`, or `"BottomRight"`. |
 
 Severity and corner names are case-insensitive. An invalid name throws an error. The application's main window must be loaded or another toast host must be available.
 
