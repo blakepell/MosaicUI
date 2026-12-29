@@ -221,7 +221,18 @@
                                 </ToolBarTray>
                             </DockPanel>
 
-                            <!--  Database explorer  -->
+                            <!--
+                                Database explorer. The native TreeView template paints its background on both its
+                                border and its scroll viewer, which doubles a translucent tint and leaves the tree
+                                nearly black in Acrylic. For that theme the template trigger below paints the tint
+                                once, here, behind a transparent tree so it matches the SQL editor. The Tag exposes
+                                the theme's surface opacity, which is 0 only in Acrylic, to that trigger.
+                            -->
+                            <Border
+                                x:Name="SchemaTreeTint"
+                                Grid.Row="1"
+                                Grid.Column="0"
+                                Tag="{DynamicResource {x:Static themes:MosaicTheme.SurfaceOpacity}}" />
                             <TreeView
                                 x:Name="PART_SchemaTree"
                                 Grid.Row="1"
@@ -364,6 +375,15 @@
                                 VirtualizingPanel.VirtualizationMode="Recycling" />
                         </Grid>
                     </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger SourceName="SchemaTreeTint" Property="Tag">
+                            <Trigger.Value>
+                                <sys:Double>0</sys:Double>
+                            </Trigger.Value>
+                            <Setter TargetName="SchemaTreeTint" Property="Background" Value="{DynamicResource {x:Static themes:MosaicTheme.ControlTextBackgroundBrush}}" />
+                            <Setter TargetName="PART_SchemaTree" Property="Background" Value="Transparent" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
