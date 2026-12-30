@@ -130,6 +130,15 @@ public static class LauncherLibrary
     }
 
     /// <summary>
+    /// Returns the question that the user answers before an item is removed.
+    /// </summary>
+    public static string GetRemovalQuestion(LaunchItem item)
+    {
+        var contents = !item.IsFolder ? "" : item.Items.Count == 1 ? " and the item in it" : $" and the {item.Items.Count} items in it";
+        return $"Remove {item.Name}{contents} from the launcher?";
+    }
+
+    /// <summary>
     /// Removes an item, and its folder when that leaves the folder empty.
     /// </summary>
     /// <returns>What <see cref="Restore"/> needs to undo this, or <see langword="null"/> when the item was not found.</returns>
@@ -299,6 +308,47 @@ public static class LauncherLibrary
                && text.StartsWith(command, StringComparison.OrdinalIgnoreCase)
             ? text[command.Length..].Trim()
             : null;
+    }
+
+    /// <summary>
+    /// Finds the items to show in a tree that is filtered: the ones that match, the folders they are in, and everything
+    /// in a folder that matches. An item matches as it does in <see cref="Search(IEnumerable{LaunchItem}, string?)"/>.
+    /// </summary>
+    /// <param name="root">The launcher's items.</param>
+    /// <param name="query">The text the user typed.</param>
+    /// <param name="matches">The items that match themselves, in the order of the tree.</param>
+    /// <returns>The items to show, or <see langword="null"/> when the query is blank and nothing is filtered.</returns>
+    public static IReadOnlySet<LaunchItem>? Filter(IEnumerable<LaunchItem> root, string? query, out IReadOnlyList<LaunchItem> matches)
+    {
+        matches = [];
+        query = query?.Trim();
+        if (string.IsNullOrEmpty(query))
+        {
+            return null;
+        }
+
+        var found = new List<LaunchItem>();
+        var visible = new HashSet<LaunchItem>();
+        foreach (var item in root)
+        {
+            var children = item.Items.Where(x => GetRank(x, query) >= 0).ToList();
+            var isMatch = GetRank(item, query) >= 0;
+            if (isMatch)
+            {
+                found.Add(item);
+            }
+
+            if (isMatch || children.Count > 0)
+            {
+                visible.Add(item);
+                visible.UnionWith(isMatch ? item.Items : children);
+            }
+
+            found.AddRange(children);
+        }
+
+        matches = found;
+        return visible;
     }
 
     /// <summary>

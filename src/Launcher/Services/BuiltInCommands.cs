@@ -45,6 +45,7 @@ internal static class BuiltInCommands
     // Register commands here. Each gets one reusable result and loads its icon only on demand.
     private static readonly LaunchItem[] Results =
     [
+        CreateResult(new EditorCommand()),
         CreateResult(new RunCommand()),
         CreateResult(new RefreshCommand()),
         CreateResult(new BackupCommand()),
@@ -68,6 +69,22 @@ internal static class BuiltInCommands
                 results.Add(item);
             }
         }
+    }
+}
+
+/// <summary>
+/// Opens the editor for all items, like the button on the launcher.
+/// </summary>
+internal sealed class EditorCommand : IBuiltInCommand
+{
+    public string Name => "/editor";
+    public string Description => "View and edit all items in one window";
+    public string IconFile => "hierarchy-96.png";
+
+    public Task<string?> ExecuteAsync(MainWindow window)
+    {
+        window.ShowEditor();
+        return Task.FromResult<string?>(null);
     }
 }
 

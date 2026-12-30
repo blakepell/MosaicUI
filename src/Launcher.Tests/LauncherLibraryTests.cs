@@ -107,6 +107,25 @@ public class LauncherLibraryTests
     }
 
     [Fact]
+    public void FilterShowsMatchesWithTheirFolders()
+    {
+        LaunchItem code = Item("Code"), paint = Item("Paint"), notes = Item("Notes");
+        LaunchItem work = Folder("Work", code, paint), other = Folder("Other", Item("Music"));
+        LaunchItem[] root = [work, other, notes];
+
+        // The folder does not match, but it holds an item that does.
+        Assert.Equivalent(new[] { work, code }, LauncherLibrary.Filter(root, " code ", out var matches), strict: true);
+        Assert.Equal([code], matches);
+
+        // Everything in a folder that matches is shown.
+        Assert.Equivalent(new[] { work, code, paint }, LauncherLibrary.Filter(root, "work", out matches), strict: true);
+        Assert.Equal([work], matches);
+
+        Assert.Empty(LauncherLibrary.Filter(root, "missing", out _)!);
+        Assert.Null(LauncherLibrary.Filter(root, "  ", out _));
+    }
+
+    [Fact]
     public void SearchFindsAliases()
     {
         LaunchItem code = Item("Visual Studio Code"), editor = Item("Editor Plus", 9), paint = Item("Paint");
@@ -154,11 +173,12 @@ public class LauncherLibraryTests
         var notes = new LaunchItem { Name = "Notes" };
         LaunchItem[] root = [notes];
 
-        Assert.Equal(["/edit", "/run", "/refresh", "/backup", "/settings"], LauncherLibrary.Search(root, "/").Select(x => x.Name));
+        Assert.Equal(["/edit", "/editor", "/run", "/refresh", "/backup", "/settings"], LauncherLibrary.Search(root, "/").Select(x => x.Name));
 
         foreach (var text in new[] { "/e", "/EDIT", " /edit " })
         {
-            var command = Assert.Single(LauncherLibrary.Search(root, text));
+            // The editor's command also starts with this text, but the edit command is first.
+            var command = LauncherLibrary.Search(root, text)[0];
             Assert.Equal((LaunchItemKind.EditCommand, "/edit"), (command.Kind, command.Name));
             Assert.Equal("/edit ", LauncherLibrary.Complete(command, text));
         }
@@ -254,6 +274,16 @@ public class LauncherLibraryTests
         Assert.Empty(LauncherLibrary.Search(root, "run"));
         Assert.Empty(LauncherLibrary.Search(root, "edit /run"));
         Assert.Empty(LauncherLibrary.Search(root, "/run extra"));
+    }
+
+    [Fact]
+    public void EditorCommandIsFoundNextToTheEditCommand()
+    {
+        var editor = Assert.Single(LauncherLibrary.Search([], "/editor"));
+        Assert.Equal("/editor", editor.Name);
+        Assert.False(editor.Command!.KeepsLauncherOpen);
+        Assert.NotNull(editor.Icon);
+        Assert.Equal(["/edit", "/editor"], LauncherLibrary.Search([], "/edit").Select(x => x.Name));
     }
 
     [Theory]

@@ -1,0 +1,273 @@
+<Window
+    x:Class="Launcher.Views.LauncherEditorWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="clr-namespace:Launcher.Models"
+    xmlns:mosaic="http://schemas.apexgate.net/wpf/mosaic-ui"
+    xmlns:views="clr-namespace:Launcher.Views"
+    Title="Launcher editor"
+    Width="1280"
+    Height="800"
+    MinWidth="1000"
+    MinHeight="460"
+    mosaic:WindowChromeBehavior.CaptionHeight="0"
+    mosaic:WindowChromeBehavior.GlassFrameThickness="0"
+    mosaic:WindowChromeBehavior.IsEnabled="True"
+    mosaic:WindowChromeBehavior.ResizeBorderThickness="6"
+    Background="{DynamicResource {x:Static mosaic:MosaicTheme.WindowBackgroundBrush}}"
+    FontFamily="Segoe UI Variable Text, Segoe UI"
+    FontSize="13"
+    Foreground="{StaticResource PrimaryText}"
+    Icon="/Assets/hierarchy-96.png"
+    PreviewKeyDown="Window_OnPreviewKeyDown"
+    SnapsToDevicePixels="True"
+    UseLayoutRounding="True"
+    WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <Style x:Key="TreeExpander" TargetType="ToggleButton">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border Background="Transparent">
+                            <TextBlock
+                                x:Name="Glyph"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                FontFamily="{StaticResource IconFont}"
+                                FontSize="10"
+                                Foreground="{StaticResource SecondaryText}"
+                                Text="&#xE76C;" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Glyph" Property="Text" Value="&#xE70D;" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Glyph" Property="Foreground" Value="{StaticResource PrimaryText}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--  The row is as wide as the tree at every level. Only the padding inside it is the indent.  -->
+        <Style x:Key="TreeRow" TargetType="TreeViewItem">
+            <Setter Property="Foreground" Value="{StaticResource PrimaryText}" />
+            <Setter Property="Padding" Value="2,0,8,0" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+            <!--  Hiding the rows instead of filtering the items keeps the selection and the open folders.  -->
+            <Setter Property="Visibility">
+                <Setter.Value>
+                    <MultiBinding Converter="{x:Static views:LauncherEditorWindow.RowVisibility}">
+                        <Binding />
+                        <Binding Path="VisibleItems" RelativeSource="{RelativeSource AncestorType=views:LauncherEditorWindow}" />
+                    </MultiBinding>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TreeViewItem">
+                        <StackPanel>
+                            <Border
+                                x:Name="Row"
+                                Height="34"
+                                Margin="0,1"
+                                Padding="{TemplateBinding Padding}"
+                                Background="Transparent"
+                                BorderBrush="Transparent"
+                                BorderThickness="1"
+                                CornerRadius="8">
+                                <DockPanel>
+                                    <ToggleButton
+                                        x:Name="Expander"
+                                        ClickMode="Press"
+                                        IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}}"
+                                        Style="{StaticResource TreeExpander}" />
+                                    <ContentPresenter
+                                        x:Name="PART_Header"
+                                        VerticalAlignment="Center"
+                                        ContentSource="Header" />
+                                </DockPanel>
+                            </Border>
+                            <ItemsPresenter x:Name="Children" Visibility="Collapsed" />
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="HasItems" Value="False">
+                                <Setter TargetName="Expander" Property="Visibility" Value="Hidden" />
+                            </Trigger>
+                            <Trigger Property="IsExpanded" Value="True">
+                                <Setter TargetName="Children" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{StaticResource TileBackground}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{StaticResource FolderPlate}" />
+                            </Trigger>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource PanelBorder}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style
+            x:Key="TreeChildRow"
+            BasedOn="{StaticResource TreeRow}"
+            TargetType="TreeViewItem">
+            <Setter Property="Padding" Value="26,0,8,0" />
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Border
+            x:Name="Shade"
+            Background="Black"
+            Opacity="{Binding BackdropShade}" />
+
+        <DockPanel>
+            <mosaic:WindowTitleBar DockPanel.Dock="Top" IconSource="/Assets/hierarchy-96.png" />
+
+            <Border
+                Padding="24,9"
+                Background="{StaticResource BarBackground}"
+                DockPanel.Dock="Bottom">
+                <TextBlock
+                    x:Name="Status"
+                    AutomationProperties.LiveSetting="Polite"
+                    Foreground="{StaticResource SecondaryText}"
+                    Text="F2 renames the selected item, Del removes it, and Ctrl+Z undoes changes made in this window."
+                    TextTrimming="CharacterEllipsis" />
+            </Border>
+
+            <Grid Margin="18,8,18,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition
+                        Width="290"
+                        MinWidth="200"
+                        MaxWidth="480" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border
+                    Background="{StaticResource InsetBackground}"
+                    BorderBrush="{StaticResource ButtonBorder}"
+                    BorderThickness="1"
+                    CornerRadius="12">
+                    <DockPanel>
+                        <DockPanel Margin="16,6,8,2" DockPanel.Dock="Top">
+                            <Button
+                                x:Name="DeleteButton"
+                                AutomationProperties.Name="Remove"
+                                Click="Delete_OnClick"
+                                Content="&#xE74D;"
+                                DockPanel.Dock="Right"
+                                IsEnabled="False"
+                                Style="{StaticResource IconButton}"
+                                ToolTip="Remove the selected item (Del)" />
+                            <Button
+                                x:Name="UndoButton"
+                                AutomationProperties.Name="Undo"
+                                Click="Undo_OnClick"
+                                Content="&#xE7A7;"
+                                DockPanel.Dock="Right"
+                                IsEnabled="False"
+                                Style="{StaticResource IconButton}"
+                                ToolTip="Undo (Ctrl+Z)" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontFamily="{StaticResource TitleFont}"
+                                FontSize="15"
+                                FontWeight="SemiBold"
+                                Text="Items" />
+                        </DockPanel>
+                        <mosaic:SearchBox
+                            x:Name="FilterInput"
+                            Height="34"
+                            Margin="8,2,8,8"
+                            AutomationProperties.Name="Filter items"
+                            DockPanel.Dock="Top"
+                            FontSize="13"
+                            PreviewKeyDown="FilterInput_OnPreviewKeyDown"
+                            Style="{StaticResource LauncherSearch}"
+                            TextChanged="FilterInput_OnTextChanged"
+                            Watermark="Filter items" />
+                        <TextBlock
+                            x:Name="NoMatches"
+                            Margin="16,8"
+                            HorizontalAlignment="Center"
+                            DockPanel.Dock="Top"
+                            Foreground="{StaticResource SecondaryText}"
+                            Text="No items match"
+                            Visibility="Collapsed" />
+                        <TreeView
+                            x:Name="Tree"
+                            Margin="6,0,6,8"
+                            Padding="0"
+                            AutomationProperties.Name="Launcher items"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            GotKeyboardFocus="Tree_OnGotKeyboardFocus"
+                            ItemContainerStyle="{StaticResource TreeRow}"
+                            ItemsSource="{Binding Items}"
+                            KeyDown="Tree_OnKeyDown"
+                            LostFocus="Tree_OnLostFocus"
+                            PreviewKeyDown="Tree_OnPreviewKeyDown"
+                            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                            SelectedItemChanged="Tree_OnSelectedItemChanged">
+                            <TreeView.ItemTemplate>
+                                <HierarchicalDataTemplate
+                                    DataType="{x:Type models:LaunchItem}"
+                                    ItemContainerStyle="{StaticResource TreeChildRow}"
+                                    ItemsSource="{Binding Items}">
+                                    <DockPanel ToolTip="{Binding Summary}" ToolTipService.InitialShowDelay="700">
+                                        <Viewbox
+                                            Width="22"
+                                            Height="22"
+                                            Margin="2,0,9,0">
+                                            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource LaunchIcon}" />
+                                        </Viewbox>
+                                        <mosaic:EditableTextBlock
+                                            Padding="2,0"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.Name="{Binding Name}"
+                                            Focusable="False"
+                                            IsDoubleClickToEditEnabled="False"
+                                            Text="{Binding Name, Mode=TwoWay}"
+                                            TextBoxPadding="0,2" />
+                                    </DockPanel>
+                                </HierarchicalDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                    </DockPanel>
+                </Border>
+
+                <GridSplitter
+                    Grid.Column="1"
+                    Width="14"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Stretch"
+                    AutomationProperties.Name="Resize the list of items"
+                    Background="Transparent"
+                    ResizeBehavior="PreviousAndNext"
+                    ResizeDirection="Columns" />
+
+                <TextBlock
+                    x:Name="Placeholder"
+                    Grid.Column="2"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    FontSize="14"
+                    Foreground="{StaticResource SecondaryText}"
+                    Text="Select an item to edit it" />
+                <ContentPresenter x:Name="EditorHost" Grid.Column="2" />
+            </Grid>
+        </DockPanel>
+    </Grid>
+</Window>

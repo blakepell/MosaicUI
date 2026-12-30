@@ -273,6 +273,24 @@
                             DockPanel.Dock="Right"
                             Style="{StaticResource IconButton}"
                             ToolTip="Import items from another program" />
+                        <Button
+                            Margin="0,0,4,0"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="Edit items"
+                            Click="Editor_OnClick"
+                            DockPanel.Dock="Right"
+                            Style="{StaticResource IconButton}"
+                            ToolTip="View and edit all items">
+                            <!--  The same hierarchy as hierarchy-96.png, drawn like the glyphs of the other buttons.  -->
+                            <Path
+                                Width="16"
+                                Height="16"
+                                Data="M.5,6.25 H4 V9.75 H.5 Z M12,.5 H15.5 V4 H12 Z M12,6.25 H15.5 V9.75 H12 Z M12,12 H15.5 V15.5 H12 Z M4,8 H12 M12,2.25 H8 V13.75 H12"
+                                SnapsToDevicePixels="False"
+                                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                                StrokeLineJoin="Round"
+                                StrokeThickness="1.1" />
+                        </Button>
                         <TextBlock VerticalAlignment="Center" Text="Launcher" />
                     </DockPanel>
                 </Border>

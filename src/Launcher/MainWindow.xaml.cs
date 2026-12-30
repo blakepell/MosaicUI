@@ -105,7 +105,7 @@ public partial class MainWindow : Window, IDisposable
         menu.Items.Add(new Separator());
         menu.Items.Add(this.CreateMenuItem("Exit", "\uE7E8", () =>
         {
-            if (CloseScriptEditors())
+            if (CloseEditors())
             {
                 Application.Current.Shutdown();
             }
@@ -571,12 +571,43 @@ public partial class MainWindow : Window, IDisposable
     }
 
     /// <summary>
-    /// Closes every script editor, which asks the user about changes that are not saved.
+    /// Opens the window that shows all items in a tree and edits them, or shows it when it is already open.
+    /// </summary>
+    internal void ShowEditor()
+    {
+        this.CloseLauncher();
+        var editor = Application.Current.Windows.OfType<LauncherEditorWindow>().FirstOrDefault();
+
+        if (editor is null)
+        {
+            editor = new LauncherEditorWindow(this.Settings, _scripts, pinnedItem =>
+            {
+                if (pinnedItem is not null)
+                {
+                    this.RefreshPinnedItems(pinnedItem);
+                }
+
+                this.ItemsChanged();
+            });
+            editor.Show();
+        }
+        else if (editor.WindowState == WindowState.Minimized)
+        {
+            editor.WindowState = WindowState.Normal;
+        }
+
+        editor.Activate();
+    }
+
+    private void Editor_OnClick(object sender, RoutedEventArgs e) => this.ShowEditor();
+
+    /// <summary>
+    /// Closes every editor window, which asks the user about changes that are not saved.
     /// </summary>
     /// <returns>Whether all of them closed. It is <see langword="false"/> when the user canceled.</returns>
-    internal static bool CloseScriptEditors()
+    internal static bool CloseEditors()
     {
-        foreach (var editor in Application.Current.Windows.OfType<ScriptEditorWindow>().ToList())
+        foreach (var editor in Application.Current.Windows.OfType<Window>().Where(x => x is ScriptEditorWindow or LauncherEditorWindow).ToList())
         {
             editor.Close();
             if (editor.IsLoaded)
@@ -616,12 +647,11 @@ public partial class MainWindow : Window, IDisposable
 
     private bool ConfirmRemoval(LaunchItem item)
     {
-        var contents = !item.IsFolder ? "" : item.Items.Count == 1 ? " and the item in it" : $" and the {item.Items.Count} items in it";
         _dialogCount++;
 
         try
         {
-            return MessageBox.Show(this, $"Remove {item.Name}{contents} from the launcher?", item.IsFolder ? "Remove Folder" : "Remove Item",
+            return MessageBox.Show(this, LauncherLibrary.GetRemovalQuestion(item), item.IsFolder ? "Remove Folder" : "Remove Item",
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
         }
         finally
@@ -1285,14 +1315,7 @@ public partial class MainWindow : Window, IDisposable
             {
                 if (item.Pinned != wasPinned)
                 {
-                    if (LauncherLibrary.FindFolder(_viewModel.Items, item) is { } folder)
-                    {
-                        folder.RefreshPinnedItems();
-                    }
-                    else
-                    {
-                        _viewModel.PinnedItems.Refresh();
-                    }
+                    this.RefreshPinnedItems(item);
                 }
 
                 this.ItemsChanged();
@@ -1301,6 +1324,21 @@ public partial class MainWindow : Window, IDisposable
             this.CloseSheet();
         };
         this.ShowSheet("Properties", panel);
+    }
+
+    /// <summary>
+    /// Updates the tiles after an item was pinned or unpinned.
+    /// </summary>
+    private void RefreshPinnedItems(LaunchItem item)
+    {
+        if (LauncherLibrary.FindFolder(_viewModel.Items, item) is { } folder)
+        {
+            folder.RefreshPinnedItems();
+        }
+        else
+        {
+            _viewModel.PinnedItems.Refresh();
+        }
     }
 
     private void ShowAddWebsite(LaunchItem? folder = null)

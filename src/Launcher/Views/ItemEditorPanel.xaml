@@ -1,0 +1,77 @@
+<UserControl
+    x:Class="Launcher.Views.ItemEditorPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mosaic="http://schemas.apexgate.net/wpf/mosaic-ui"
+    Focusable="False">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MinWidth="340" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="410" MinWidth="390" />
+        </Grid.ColumnDefinitions>
+
+        <!--#region Script-->
+        <DockPanel x:Name="ScriptArea">
+            <DockPanel Margin="0,0,0,8" DockPanel.Dock="Top">
+                <Button
+                    AutomationProperties.Name="Save script"
+                    Command="{Binding SaveCommand, ElementName=Editor}"
+                    Content="&#xE74E;"
+                    Style="{StaticResource IconButton}"
+                    ToolTip="Save the script (Ctrl+S)" />
+                <mosaic:ExecutionControl
+                    Margin="6,0,0,0"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Script execution"
+                    ButtonPadding="8"
+                    PlayCommand="{Binding RunCommand, ElementName=Editor}"
+                    PlayToolTip="Run the script as it is now, without saving it (F5)"
+                    ShowPauseButton="False"
+                    StopCommand="{Binding StopCommand, ElementName=Editor}"
+                    StopToolTip="Stop (F6)" />
+                <TextBlock
+                    Margin="14,0,8,0"
+                    VerticalAlignment="Center"
+                    Foreground="{StaticResource SecondaryText}"
+                    Text="Arguments" />
+                <TextBox
+                    x:Name="ArgumentsField"
+                    AutomationProperties.Name="Script arguments"
+                    KeyDown="ArgumentsField_OnKeyDown"
+                    Style="{StaticResource Field}"
+                    ToolTip="What Run passes to the script, as if it were typed after the script's name in the search box.&#x0a;%1 to %9 in the script stand for the arguments and %0 for all of them. Use double quotes around an argument with spaces.&#x0a;Write %% for a percent sign that a digit follows." />
+            </DockPanel>
+
+            <!--  The user can look at another item while the script runs. The window stops it when it closes.  -->
+            <mosaic:ScriptEditorControl
+                x:Name="Editor"
+                AutomationProperties.Name="Script"
+                Background="{StaticResource InsetBackground}"
+                BorderBrush="{StaticResource ButtonBorder}"
+                StopOnUnload="False"
+                ToolBarVisibility="Collapsed" />
+        </DockPanel>
+        <GridSplitter
+            x:Name="Splitter"
+            Grid.Column="1"
+            Width="14"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Stretch"
+            AutomationProperties.Name="Resize the script and its properties"
+            Background="Transparent"
+            ResizeBehavior="PreviousAndNext"
+            ResizeDirection="Columns" />
+        <!--#endregion-->
+
+        <Border
+            x:Name="PropertiesCard"
+            Grid.Column="2"
+            Background="{StaticResource TileBackground}"
+            BorderBrush="{StaticResource TileBorder}"
+            BorderThickness="1"
+            CornerRadius="12">
+            <ContentPresenter x:Name="PropertiesHost" Margin="0,16,0,0" />
+        </Border>
+    </Grid>
+</UserControl>
