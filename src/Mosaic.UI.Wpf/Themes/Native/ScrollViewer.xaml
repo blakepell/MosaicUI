@@ -21,7 +21,7 @@
                             x:Name="Corner"
                             Grid.Row="1"
                             Grid.Column="1"
-                            Fill="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" />
+                            Fill="{DynamicResource ScrollBar.Static.Background}" />
                         <ScrollContentPresenter
                             x:Name="PART_ScrollContentPresenter"
                             Grid.Row="0"

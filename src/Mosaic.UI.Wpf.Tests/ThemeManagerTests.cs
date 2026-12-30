@@ -377,6 +377,46 @@ namespace Mosaic.UI.Wpf.Tests
             });
         }
 
+        /// <summary>
+        /// The corner between the scroll bars has to follow the theme when system color overrides are off.
+        /// </summary>
+        [Theory]
+        [InlineData(MosaicThemeMode.Light)]
+        [InlineData(MosaicThemeMode.Dark)]
+        [InlineData(MosaicThemeMode.Blue)]
+        [InlineData(MosaicThemeMode.HighContrast)]
+        [InlineData(MosaicThemeMode.Black)]
+        [InlineData(MosaicThemeMode.Blackest)]
+        [InlineData(MosaicThemeMode.Acrylic)]
+        public void Scroll_Corner_Matches_The_Scroll_Bars_Without_System_Colors(MosaicThemeMode theme)
+        {
+            RunSta(() =>
+            {
+                var manager = CreateManager(theme);
+                manager.SystemColors = false;
+
+                var editor = new ICSharpCode.AvalonEdit.TextEditor
+                {
+                    HorizontalScrollBarVisibility = ScrollBarVisibility.Visible,
+                    VerticalScrollBarVisibility = ScrollBarVisibility.Visible
+                };
+                var host = new Border { Child = editor };
+                host.Resources.MergedDictionaries.Add(manager);
+                host.Measure(new Size(200, 200));
+                host.Arrange(new Rect(0, 0, 200, 200));
+                host.UpdateLayout();
+
+                var viewer = Assert.IsType<ScrollViewer>(editor.Template.FindName("PART_ScrollViewer", editor));
+                var corner = Assert.IsType<System.Windows.Shapes.Rectangle>(viewer.Template.FindName("Corner", viewer));
+                var scrollBar = Assert.IsType<System.Windows.Controls.Primitives.ScrollBar>(viewer.Template.FindName("PART_VerticalScrollBar", viewer));
+
+                Assert.True(corner.ActualWidth > 0 && corner.ActualHeight > 0);
+                Assert.Equal(
+                    Assert.IsType<SolidColorBrush>(scrollBar.Background).Color,
+                    Assert.IsType<SolidColorBrush>(corner.Fill).Color);
+            });
+        }
+
         [Fact]
         public void CycleTheme_Visits_Every_Theme()
         {
