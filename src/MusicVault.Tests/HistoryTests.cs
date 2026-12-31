@@ -90,6 +90,31 @@ public class HistoryTests
         }
     }
 
+    [Theory]
+    [InlineData("#FF00A884", "#FF00A884")]
+    [InlineData("not a color", "#FFDD2351")]
+    [InlineData("", "#FFDD2351")]
+    [InlineData(null, "#FFDD2351")]
+    public async Task FavoriteColorLoadsAndSavesWithSettings(string? saved, string expected)
+    {
+        var root = Directory.CreateTempSubdirectory().FullName;
+        var settings = new AppSettings { FavoriteColor = saved };
+        var vault = new VaultViewModel();
+        try
+        {
+            await vault.InitializeAsync(settings, root);
+            Assert.Equal(expected, vault.FavoriteColor.ToString());
+
+            vault.FavoriteColor = System.Windows.Media.Colors.Blue;
+            Assert.Equal("#FF0000FF", settings.FavoriteColor);
+        }
+        finally
+        {
+            vault.Dispose();
+            await DeleteCatalogAsync(root);
+        }
+    }
+
     /// <summary>
     /// Deletes the catalog once the page refreshes that navigation starts in the background have closed it.
     /// </summary>

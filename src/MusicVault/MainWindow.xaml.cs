@@ -208,6 +208,10 @@ public partial class MainWindow : Window
                 RefreshSheetShortcut();
                 _ = RefreshAmbienceAsync();
                 break;
+            case nameof(VaultViewModel.FavoriteColor):
+                // Overrides the default brush from VaultStyles.
+                Shell.Resources["FavoriteBrush"] = new SolidColorBrush(_vault.FavoriteColor);
+                break;
             case nameof(VaultViewModel.IsReady):
                 RefreshSheetLinks();
                 if (_vault.IsReady && _vault.IsSheets)

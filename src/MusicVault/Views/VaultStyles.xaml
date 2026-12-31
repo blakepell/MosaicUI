@@ -14,6 +14,9 @@
     <SolidColorBrush x:Key="VaultHover" Color="#1F808080" />
     <SolidColorBrush x:Key="VaultSelected" Color="#3D808080" />
     <SolidColorBrush x:Key="StageHalo" Color="#FF808080" />
+
+    <!--  A fixed color, because an accent taken from the artwork can match the unchecked icon. The main window replaces it with the user's choice.  -->
+    <SolidColorBrush x:Key="FavoriteBrush" Color="{x:Static local:AppSettings.DefaultFavoriteColor}" />
     <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
 
     <local:EmptyCountVisibility x:Key="EmptyCount" />
@@ -53,7 +56,7 @@
     <Style x:Key="TrackFavorite" TargetType="mosaic:FavoriteCheckBox">
         <Setter Property="Symbol" Value="♥" />
         <Setter Property="SymbolSize" Value="22" />
-        <Setter Property="CheckedBrush" Value="{DynamicResource ArtAccent}" />
+        <Setter Property="CheckedBrush" Value="{DynamicResource FavoriteBrush}" />
         <Setter Property="UncheckedBrush" Value="{DynamicResource {x:Static mosaic:MosaicTheme.ControlTextSecondaryForegroundBrush}}" />
         <Setter Property="HoverBrush" Value="{DynamicResource {x:Static mosaic:MosaicTheme.ControlForegroundBrush}}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -66,7 +69,7 @@
                 <Setter Property="IsEnabled" Value="False" />
             </DataTrigger>
             <Trigger Property="IsChecked" Value="True">
-                <Setter Property="HoverBrush" Value="{DynamicResource ArtAccent}" />
+                <Setter Property="HoverBrush" Value="{DynamicResource FavoriteBrush}" />
             </Trigger>
         </Style.Triggers>
     </Style>

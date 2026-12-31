@@ -1037,6 +1037,17 @@
                                 </ComboBox>
                             </mosaic:SettingsItem>
                             <mosaic:SettingsItem
+                                Description="Color of the heart on favorite songs. The default is #DD2351."
+                                IconSource="/MusicVault;component/Assets/favorite-48.png"
+                                Title="Favorite icon color">
+                                <mosaic:RadialColorPickerBox
+                                    Width="150"
+                                    AutomationProperties.Name="Favorite icon color"
+                                    CornerRadius="6"
+                                    SelectedColor="{Binding FavoriteColor, Mode=TwoWay}"
+                                    ShowAlpha="False" />
+                            </mosaic:SettingsItem>
+                            <mosaic:SettingsItem
                                 Description="Display the large album cover in the Now Playing panel."
                                 IconSource="/MusicVault;component/Assets/picture-48.png"
                                 Title="Show Now Playing artwork">

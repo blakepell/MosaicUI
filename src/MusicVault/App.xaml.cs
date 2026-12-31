@@ -10,6 +10,7 @@
 
 using System.Text.Json.Serialization;
 using System.Windows;
+using System.Windows.Media;
 using Mosaic.UI.Wpf;
 using Mosaic.UI.Wpf.Common;
 using Mosaic.UI.Wpf.Interfaces;
@@ -37,6 +38,11 @@ public partial class App : MosaicApp<AppSettings, VaultViewModel>
 public sealed class AppSettings : IAppSettings
 {
     internal const int DefaultRecentlyPlayedLimit = 18;
+
+    /// <summary>
+    /// The color of a favorite track's icon until the user chooses another.
+    /// </summary>
+    public static readonly Color DefaultFavoriteColor = Color.FromRgb(0xDD, 0x23, 0x51);
 
     [JsonIgnore]
     public string? ApplicationDataFolder { get; set; }
@@ -72,6 +78,11 @@ public sealed class AppSettings : IAppSettings
     /// Gets or sets a value that indicates whether script track edits are written to the audit ledger.
     /// </summary>
     public bool AuditScriptTrackChanges { get; set; }
+
+    /// <summary>
+    /// Gets or sets the hex color of a favorite track's icon.
+    /// </summary>
+    public string? FavoriteColor { get; set; } = DefaultFavoriteColor.ToString();
 
     public int RecentlyPlayedLimit { get; set; } = DefaultRecentlyPlayedLimit;
 

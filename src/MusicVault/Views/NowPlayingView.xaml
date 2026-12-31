@@ -327,7 +327,6 @@
                         <local:TrackFavoriteCheckBox.Style>
                             <Style BasedOn="{StaticResource TrackFavorite}" TargetType="mosaic:FavoriteCheckBox">
                                 <Setter Property="SymbolSize" Value="26" />
-                                <Setter Property="CheckedBrush" Value="{DynamicResource ArtAccent}" />
                                 <Setter Property="UncheckedBrush" Value="{StaticResource TertiaryText}" />
                                 <Setter Property="HoverBrush" Value="{StaticResource PrimaryText}" />
                                 <Setter Property="FocusVisualStyle" Value="{StaticResource StageFocus}" />

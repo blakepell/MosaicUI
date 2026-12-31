@@ -10,6 +10,7 @@
 
 using System.Diagnostics;
 using System.IO;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -65,6 +66,7 @@ public partial class VaultViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private bool _isReady;
     [ObservableProperty] private bool _auditScriptTrackChanges;
+    [ObservableProperty] private Color _favoriteColor = AppSettings.DefaultFavoriteColor;
     [ObservableProperty] private string? _databaseConnectionString;
     [ObservableProperty] private bool _hasPrevious;
     [ObservableProperty] private bool _hasNext;
@@ -157,6 +159,7 @@ public partial class VaultViewModel : ObservableObject, IDisposable
     {
         _settings = settings;
         AuditScriptTrackChanges = settings.AuditScriptTrackChanges;
+        FavoriteColor = ParseFavoriteColor(settings.FavoriteColor);
         RecentlyPlayedLimit = settings.RecentlyPlayedLimit = Math.Max(0, settings.RecentlyPlayedLimit);
         ShowNowPlayingArtwork = !settings.HideNowPlayingArtwork;
         ShowSpectrumBackground = settings.ShowSpectrumBackground;
@@ -182,6 +185,26 @@ public partial class VaultViewModel : ObservableObject, IDisposable
         if (_settings is not null)
         {
             _settings.AuditScriptTrackChanges = value;
+        }
+    }
+
+    partial void OnFavoriteColorChanged(Color value)
+    {
+        if (_settings is not null)
+        {
+            _settings.FavoriteColor = value.ToString();
+        }
+    }
+
+    private static Color ParseFavoriteColor(string? value)
+    {
+        try
+        {
+            return ColorConverter.ConvertFromString(value) is Color color ? color : AppSettings.DefaultFavoriteColor;
+        }
+        catch (FormatException)
+        {
+            return AppSettings.DefaultFavoriteColor;
         }
     }
 
