@@ -68,7 +68,9 @@ namespace Mosaic.UI.Wpf.Controls
         /// text rather than as embedded <see cref="Shield"/> and <see cref="Badge"/> controls, for
         /// the same reason as <paramref name="PlainCodeBlocks"/>.
         /// </param>
-        private readonly record struct RenderContext(Uri? BaseUri, Uri? ImageBaseUri, double HeadingBottomSpacing, bool PlainCodeBlocks = false, bool PlainCustomElements = false);
+        /// <param name="Images">Optional cache owned by the previewing viewer.</param>
+        private readonly record struct RenderContext(Uri? BaseUri, Uri? ImageBaseUri, double HeadingBottomSpacing,
+            bool PlainCodeBlocks = false, bool PlainCustomElements = false, MarkdownImageCache? Images = null);
 
         /// <summary>
         /// The default space, in device-independent pixels, left below each rendered heading.
@@ -186,12 +188,18 @@ namespace Mosaic.UI.Wpf.Controls
         /// <returns>A <see cref="FlowDocument"/> representing the parsed Markdown.</returns>
         public static FlowDocument Render(string? markdown, Uri? baseUri, Uri? imageBaseUri, double headingBottomSpacing)
         {
+            return Render(markdown, baseUri, imageBaseUri, headingBottomSpacing, null);
+        }
+
+        internal static FlowDocument Render(string? markdown, Uri? baseUri, Uri? imageBaseUri,
+            double headingBottomSpacing, MarkdownImageCache? images)
+        {
             if (double.IsNaN(headingBottomSpacing) || double.IsInfinity(headingBottomSpacing) || headingBottomSpacing < 0)
             {
                 headingBottomSpacing = 0;
             }
 
-            return Render(markdown, new RenderContext(baseUri, imageBaseUri, headingBottomSpacing));
+            return Render(markdown, new RenderContext(baseUri, imageBaseUri, headingBottomSpacing, Images: images));
         }
 
         /// <summary>
@@ -562,9 +570,19 @@ namespace Mosaic.UI.Wpf.Controls
             var lines = code.Lines.Lines;
             int count = code.Lines.Count;
 
-            while (count > 0 && lines[count - 1].Slice.ToString().Trim().Length == 0)
+            while (count > 0 && lines[count - 1].Slice.AsSpan().IsWhiteSpace())
             {
                 count--;
+            }
+
+            if (count == 0)
+            {
+                return string.Empty;
+            }
+
+            if (count == 1)
+            {
+                return lines[0].Slice.ToString();
             }
 
             var builder = new StringBuilder();
@@ -576,7 +594,7 @@ namespace Mosaic.UI.Wpf.Controls
                     builder.Append('\n');
                 }
 
-                builder.Append(lines[i].Slice.ToString());
+                builder.Append(lines[i].Slice.AsSpan());
             }
 
             return builder.ToString();
@@ -597,7 +615,7 @@ namespace Mosaic.UI.Wpf.Controls
         {
             try
             {
-                var editor = new SyntaxEditor
+                var editor = new SyntaxEditor(deferSearchPanel: true)
                 {
                     Text = text,
                     Language = SyntaxLanguageMap.FromMarkdownLanguage(info),
@@ -689,6 +707,12 @@ namespace Mosaic.UI.Wpf.Controls
             paragraph.SetResourceReference(WpfBlock.BackgroundProperty, MosaicTheme.ControlBackgroundLightBrush);
             paragraph.SetResourceReference(WpfBlock.BorderBrushProperty, MosaicTheme.ControlSeparatorBrush);
             paragraph.BorderThickness = new Thickness(1);
+
+            if (!text.Contains('\n'))
+            {
+                paragraph.Inlines.Add(new Run(text));
+                return paragraph;
+            }
 
             var lines = text.Split('\n');
 
@@ -1136,6 +1160,30 @@ namespace Mosaic.UI.Wpf.Controls
 
             while (inline != null)
             {
+                // Soft breaks display as spaces. Keep each contiguous stretch of plain
+                // text in one Run without crossing a formatting or hard-break boundary.
+                if (IsPlainText(inline) && IsPlainText(inline.NextSibling))
+                {
+                    var text = new StringBuilder();
+                    do
+                    {
+                        if (inline is LiteralInline literal)
+                        {
+                            text.Append(literal.Content.AsSpan());
+                        }
+                        else
+                        {
+                            text.Append(' ');
+                        }
+
+                        inline = inline.NextSibling;
+                    }
+                    while (inline != null && IsPlainText(inline));
+
+                    target.Add(new Run(text.ToString()));
+                    continue;
+                }
+
                 // Custom HTML-style elements span several sibling inlines (opening tag, fallback
                 // text, closing tag), so they are consumed here rather than in AddInline.
                 if (inline is HtmlInline html && TryAddCustomElement(target, html, context, out var next))
@@ -1147,6 +1195,9 @@ namespace Mosaic.UI.Wpf.Controls
                 AddInline(target, inline, context);
                 inline = inline.NextSibling;
             }
+
+            static bool IsPlainText(Markdig.Syntax.Inlines.Inline? value) =>
+                value is LiteralInline or LineBreakInline { IsHard: false };
         }
 
         /// <summary>
@@ -1576,12 +1627,23 @@ namespace Mosaic.UI.Wpf.Controls
 
             if (url.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
             {
-                return LoadDataUriImage(url);
+                if (context.Images?.Get(url) is { } cached)
+                {
+                    return cached;
+                }
+
+                var bitmap = LoadDataUriImage(url);
+                if (bitmap != null)
+                {
+                    context.Images?.Add(url, bitmap);
+                }
+
+                return bitmap;
             }
 
             if (Uri.TryCreate(url, UriKind.Absolute, out var absolute))
             {
-                return LoadImage(absolute);
+                return LoadImage(absolute, context.Images);
             }
 
             // A relative source resolves against the document's own location first and then against
@@ -1595,12 +1657,10 @@ namespace Mosaic.UI.Wpf.Controls
 
                 // Only a missing local file is worth falling through for; anything else (a corrupt
                 // image, a failed download) is a genuine error the caller should surface.
-                if (resolved.IsFile && !File.Exists(resolved.LocalPath))
+                if (LoadImage(resolved, context.Images) is { } image)
                 {
-                    continue;
+                    return image;
                 }
-
-                return LoadImage(resolved);
             }
 
             return null;
@@ -1609,14 +1669,39 @@ namespace Mosaic.UI.Wpf.Controls
         /// <summary>
         /// Loads and freezes a bitmap from an absolute URI.
         /// </summary>
-        private static BitmapImage LoadImage(Uri uri)
+        private static BitmapImage? LoadImage(Uri uri, MarkdownImageCache? images)
         {
+            var file = uri.IsFile ? new FileInfo(uri.LocalPath) : null;
+            if (file is { Exists: false })
+            {
+                return null;
+            }
+
+            // Leave pack and network freshness to WPF. Only local files have a
+            // version we can cheaply verify before reusing a decoded bitmap.
+            if (file == null || uri.IsUnc)
+            {
+                images = null;
+            }
+
+            if (images?.Get(uri.AbsoluteUri, file) is { } cached)
+            {
+                return cached;
+            }
+
             var bitmap = new BitmapImage();
             bitmap.BeginInit();
+            if (images != null)
+            {
+                bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
+            }
+
             bitmap.CacheOption = BitmapCacheOption.OnLoad;
             bitmap.UriSource = uri;
             bitmap.EndInit();
             bitmap.Freeze();
+            images?.Add(uri.AbsoluteUri, bitmap, file);
+
             return bitmap;
         }
 

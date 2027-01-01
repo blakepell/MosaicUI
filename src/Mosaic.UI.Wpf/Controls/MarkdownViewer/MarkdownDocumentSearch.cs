@@ -111,6 +111,9 @@ namespace Mosaic.UI.Wpf.Controls
 
             Flatten(document, builder, textPieces, editorPieces);
 
+            // Matches are non-overlapping and ordered, as are both lists from Flatten.
+            int editorIndex = 0;
+            int textIndex = 0;
             foreach (Match match in regex.Matches(builder.ToString()))
             {
                 if (match.Length == 0)
@@ -118,11 +121,17 @@ namespace Mosaic.UI.Wpf.Controls
                     continue;
                 }
 
-                var editorPiece = editorPieces.FirstOrDefault(p =>
-                    match.Index >= p.Start && match.Index + match.Length <= p.Start + p.Length);
-
-                if (editorPiece.Editor != null)
+                while (editorIndex < editorPieces.Count &&
+                       editorPieces[editorIndex].Start + editorPieces[editorIndex].Length <= match.Index)
                 {
+                    editorIndex++;
+                }
+
+                if (editorIndex < editorPieces.Count &&
+                    match.Index >= editorPieces[editorIndex].Start &&
+                    match.Index + match.Length <= editorPieces[editorIndex].Start + editorPieces[editorIndex].Length)
+                {
+                    var editorPiece = editorPieces[editorIndex];
                     results.Add(new MarkdownSearchMatch
                     {
                         Editor = editorPiece.Editor,
@@ -133,8 +142,8 @@ namespace Mosaic.UI.Wpf.Controls
                     continue;
                 }
 
-                var start = ResolvePointer(textPieces, match.Index, false);
-                var end = ResolvePointer(textPieces, match.Index + match.Length, true);
+                var start = ResolvePointer(textPieces, ref textIndex, match.Index, false);
+                var end = ResolvePointer(textPieces, ref textIndex, match.Index + match.Length, true);
 
                 // A null pointer means the match straddled a block separator or a code block, which
                 // is not a range the document can select; skip it rather than selecting the wrong text.
@@ -208,24 +217,32 @@ namespace Mosaic.UI.Wpf.Controls
         /// Maps a buffer offset back to a position in the flow document.
         /// </summary>
         /// <param name="pieces">The text pieces recorded while flattening.</param>
+        /// <param name="index">The first piece that may contain this or a later offset.</param>
         /// <param name="offset">The offset into the flattened buffer.</param>
         /// <param name="isEnd">Whether the offset is the exclusive end of a match.</param>
         /// <returns>The matching position, or <c>null</c> when the offset falls outside every piece.</returns>
         private static TextPointer? ResolvePointer(
             List<(int Start, int Length, TextPointer Pointer)> pieces,
+            ref int index,
             int offset,
             bool isEnd)
         {
-            foreach (var piece in pieces)
+            // The exclusive end belongs to the preceding character's piece.
+            int character = isEnd ? offset - 1 : offset;
+            while (index < pieces.Count)
             {
-                bool contains = isEnd
-                    ? offset > piece.Start && offset <= piece.Start + piece.Length
-                    : offset >= piece.Start && offset < piece.Start + piece.Length;
+                var piece = pieces[index];
+                if (character < piece.Start)
+                {
+                    return null;
+                }
 
-                if (contains)
+                if (character < piece.Start + piece.Length)
                 {
                     return piece.Pointer.GetPositionAtOffset(offset - piece.Start, LogicalDirection.Forward);
                 }
+
+                index++;
             }
 
             return null;

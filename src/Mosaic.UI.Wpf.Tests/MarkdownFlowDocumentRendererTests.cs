@@ -14,6 +14,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Mosaic.UI.Wpf.Cache;
 using Mosaic.UI.Wpf.Controls;
 using Xunit;
@@ -26,6 +28,153 @@ namespace Mosaic.UI.Wpf.Tests
     /// </summary>
     public class MarkdownFlowDocumentRendererTests
     {
+        [Fact]
+        public void SoftBreaksShareOneRunWithinFormattingBoundaries()
+        {
+            RunSta(() =>
+            {
+                const string markdown = "one\ntwo\nthree **four\nfive**  \nsix";
+                foreach (var document in new[]
+                {
+                    MarkdownFlowDocumentRenderer.Render(markdown),
+                    MarkdownFlowDocumentRenderer.RenderForExport(markdown, null, null, 0)
+                })
+                {
+                    var paragraph = Assert.IsType<Paragraph>(document.Blocks.FirstBlock);
+                    Assert.Collection(paragraph.Inlines,
+                        item => Assert.Equal("one two three ", Assert.IsType<Run>(item).Text),
+                        item => Assert.Equal("four five", Assert.IsType<Run>(Assert.Single(Assert.IsType<Span>(item).Inlines)).Text),
+                        item => Assert.IsType<LineBreak>(item),
+                        item => Assert.Equal("six", Assert.IsType<Run>(item).Text));
+                }
+            });
+        }
+
+        [Fact]
+        public void PreviewGroupsEditsAndRendersTheLatestText()
+        {
+            RunSta(() =>
+            {
+                var viewer = new MarkdownViewer();
+                var box = Realize(viewer);
+                Assert.Equal(TimeSpan.Zero, viewer.RenderDelay);
+                Assert.Throws<ArgumentException>(() => viewer.RenderDelay = TimeSpan.FromSeconds(-1));
+                viewer.Markdown = "immediate";
+                var original = box.Document;
+                Assert.Equal("immediate", GetText(original).Trim());
+                viewer.RenderDelay = TimeSpan.FromMilliseconds(10);
+                viewer.Markdown = "first";
+                viewer.Markdown = "latest";
+                Assert.Same(original, box.Document);
+
+                var frame = new DispatcherFrame();
+                var timeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                timeout.Tick += (_, _) => frame.Continue = false;
+                box.TextChanged += (_, _) => frame.Continue = false;
+                timeout.Start();
+                Dispatcher.PushFrame(frame);
+                timeout.Stop();
+                Assert.Equal("latest", GetText(box.Document).Trim());
+
+                viewer.Markdown = "flush";
+                viewer.RenderDelay = TimeSpan.Zero;
+                Assert.Equal("flush", GetText(box.Document).Trim());
+            });
+        }
+
+        [Fact]
+        public void PendingPreviewSurvivesUnloadAndReload()
+        {
+            RunSta(() =>
+            {
+                var viewer = new MarkdownViewer { RenderDelay = TimeSpan.FromMinutes(1), Markdown = "original" };
+                var box = Realize(viewer);
+                viewer.Markdown = "pending";
+                viewer.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+                Assert.Equal("original", GetText(box.Document).Trim());
+                viewer.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+                Assert.Equal("pending", GetText(box.Document).Trim());
+            });
+        }
+
+        [Fact]
+        public void SourceNavigationSupersedesAnEqualPendingPreview()
+        {
+            RunSta(() =>
+            {
+                var viewer = new MarkdownViewer { RenderDelay = TimeSpan.FromMinutes(1) };
+                var box = Realize(viewer);
+                string path = Path.GetTempFileName();
+                try
+                {
+                    File.WriteAllText(path, "same");
+                    viewer.Markdown = "same";
+                    viewer.Source = new Uri(path);
+                    Assert.Equal("same", GetText(box.Document).Trim());
+                }
+                finally
+                {
+                    File.Delete(path);
+                }
+            });
+        }
+
+        [Fact]
+        public void PreviewReusesEmbeddedImagesAndEvictsLeastRecentlyUsedEntries()
+        {
+            RunSta(() =>
+            {
+                string image = $"![test](data:image/png;base64,{Convert.ToBase64String(OnePixelPng())})";
+                var viewer = new MarkdownViewer { Markdown = image };
+                var box = Realize(viewer);
+                var bitmap = Assert.IsType<BitmapImage>(Assert.Single(FindImages(box.Document)).Source);
+                viewer.Markdown = "changed " + image;
+                Assert.Same(bitmap, Assert.Single(FindImages(box.Document)).Source);
+
+                var cache = new MarkdownImageCache();
+                for (int i = 0; i < 16; i++)
+                {
+                    cache.Add(i.ToString(), bitmap);
+                }
+
+                Assert.Same(bitmap, cache.Get("0"));
+                cache.Add("16", bitmap);
+                Assert.Null(cache.Get("1"));
+                Assert.Same(bitmap, cache.Get("0"));
+                cache.Add(new string('x', 6_000_000), bitmap);
+                Assert.Same(bitmap, cache.Get("0"));
+            });
+        }
+
+        [Fact]
+        public void PreviewRechecksLocalImagesWhenTheFileChangesOrDisappears()
+        {
+            RunSta(() =>
+            {
+                var folder = Directory.CreateTempSubdirectory();
+                string path = Path.Combine(folder.FullName, "sample.png");
+                try
+                {
+                    File.WriteAllBytes(path, OnePixelPng());
+                    var viewer = new MarkdownViewer { Markdown = "![test](sample.png)", StorageFolder = folder.FullName };
+                    var box = Realize(viewer);
+                    var original = Assert.Single(FindImages(box.Document)).Source;
+                    viewer.Markdown += " a";
+                    Assert.Same(original, Assert.Single(FindImages(box.Document)).Source);
+                    File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddMinutes(1));
+                    viewer.Markdown += " b";
+                    Assert.NotSame(original, Assert.Single(FindImages(box.Document)).Source);
+                    File.Delete(path);
+                    viewer.Markdown += " c";
+                    Assert.Empty(FindImages(box.Document));
+                }
+                finally
+                {
+                    folder.Delete(true);
+                }
+            });
+        }
+
         [Theory]
         [InlineData("sample.png", "")]
         [InlineData("attachment/sample.png", "attachment")]

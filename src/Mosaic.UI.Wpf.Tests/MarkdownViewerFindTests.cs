@@ -26,6 +26,42 @@ namespace Mosaic.UI.Wpf.Tests
     public class MarkdownViewerFindTests
     {
         [Fact]
+        public void AdjacentMatchesAcrossFormattedRunsAndEditorsKeepTheirOffsets()
+        {
+            RunSta(() =>
+            {
+                const string markdown = "ab**ab**ab\n\n```\nab\nab\n```\n\nab\n\n```\nab\nab\n```\n\nab";
+                var document = MarkdownFlowDocumentRenderer.Render(markdown);
+                var matches = MarkdownDocumentSearch.FindAll(document, MarkdownDocumentSearch.BuildRegex("ab", false, false, false));
+                Assert.Equal(9, matches.Count);
+                Assert.All(matches.Where(m => m.Range != null), m => Assert.Equal("ab", m.Range!.Text));
+                var editors = FindSyntaxEditors(document);
+                Assert.Same(editors[0], matches[3].Editor);
+                Assert.Same(editors[1], matches[7].Editor);
+                Assert.Equal(3, matches[7].EditorOffset);
+                var panel = editors[0].SearchPanel;
+                Assert.NotNull(panel);
+                Assert.Same(panel, editors[0].SearchPanel);
+            });
+        }
+
+        [Fact]
+        public void FindRefreshesAfterEditsAndOptionChanges()
+        {
+            RunSta(() =>
+            {
+                var viewer = Open("one\ntwo", "one two");
+                Assert.Equal("1 of 1", viewer.FindStatusText);
+                viewer.Markdown = "ONE\ntwo one two";
+                Assert.Equal("1 of 2", viewer.FindStatusText);
+                viewer.FindMatchCase = true;
+                Assert.Equal("1 of 1", viewer.FindStatusText);
+                viewer.Markdown = "ONE TWO";
+                Assert.Equal("No results", viewer.FindStatusText);
+            });
+        }
+
+        [Fact]
         public void FindReportsEveryMatchInTheDocument()
         {
             RunSta(() =>

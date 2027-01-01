@@ -170,6 +170,12 @@ namespace Mosaic.UI.Wpf.Controls
         /// </summary>
         private bool _settingMarkdownFromSource;
 
+        private DispatcherTimer? _renderTimer;
+        private bool _renderOnLoad;
+        private readonly MarkdownImageCache _imageCache = new();
+        private Regex? _findRegex;
+        private bool _findRegexValid;
+
         /// <summary>
         /// The viewer's built-in context menu, repopulated each time it opens. A menu assigned by the
         /// consumer replaces it and is left untouched.
@@ -196,6 +202,22 @@ namespace Mosaic.UI.Wpf.Controls
         /// </summary>
         public MarkdownViewer()
         {
+            Unloaded += (_, _) =>
+            {
+                if (_renderTimer?.IsEnabled == true)
+                {
+                    _renderTimer.Stop();
+                    _renderOnLoad = true;
+                }
+            };
+            Loaded += (_, _) =>
+            {
+                if (_renderOnLoad)
+                {
+                    RenderMarkdown(Markdown);
+                }
+            };
+
             this.AddHandler(DocHyperlink.RequestNavigateEvent, new System.Windows.Navigation.RequestNavigateEventHandler(this.OnHyperlinkRequestNavigate));
             this.CommandBindings.Add(new CommandBinding(ApplicationCommands.Find, this.OnFindCommandExecuted));
             this.CommandBindings.Add(new CommandBinding(FindNextCommand, (_, e) =>
@@ -377,6 +399,27 @@ namespace Mosaic.UI.Wpf.Controls
         {
             get => (string)GetValue(MarkdownProperty);
             set => SetValue(MarkdownProperty, value);
+        }
+
+        /// <summary>
+        /// Identifies the <see cref="RenderDelay"/> dependency property.
+        /// </summary>
+        public static readonly DependencyProperty RenderDelayProperty = DependencyProperty.Register(
+            nameof(RenderDelay), typeof(TimeSpan), typeof(MarkdownViewer),
+            new FrameworkPropertyMetadata(TimeSpan.Zero, OnRenderDelayChanged),
+            value => value is TimeSpan delay && delay >= TimeSpan.Zero && delay.TotalMilliseconds <= int.MaxValue);
+
+        /// <summary>
+        /// Gets or sets the interval for grouping direct Markdown updates. Zero renders immediately.
+        /// The first edit starts the interval and later edits replace the pending text without
+        /// restarting it. Source navigation and template changes always render immediately.
+        /// </summary>
+        [Category("Common")]
+        [Description("The interval for grouping Markdown preview updates. Zero renders immediately.")]
+        public TimeSpan RenderDelay
+        {
+            get => (TimeSpan)GetValue(RenderDelayProperty);
+            set => SetValue(RenderDelayProperty, value);
         }
 
         /// <summary>
@@ -1165,9 +1208,44 @@ namespace Mosaic.UI.Wpf.Controls
             if (!viewer._settingMarkdownFromSource)
             {
                 viewer._resolvedSource = null;
+                if (viewer.RenderDelay > TimeSpan.Zero && viewer._richTextBox != null)
+                {
+                    if (viewer._renderTimer == null)
+                    {
+                        viewer._renderTimer = new DispatcherTimer(DispatcherPriority.Background, viewer.Dispatcher);
+                        viewer._renderTimer.Tick += viewer.OnRenderTick;
+                    }
+
+                    if (!viewer._renderTimer.IsEnabled)
+                    {
+                        viewer._renderTimer.Interval = viewer.RenderDelay;
+                        viewer._renderTimer.Start();
+                    }
+
+                    return;
+                }
             }
 
             viewer.RenderMarkdown(e.NewValue as string ?? string.Empty);
+        }
+
+        private void OnRenderTick(object? sender, EventArgs e)
+        {
+            RenderMarkdown(Markdown);
+        }
+
+        private static void OnRenderDelayChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            var viewer = (MarkdownViewer)d;
+            if (viewer.RenderDelay == TimeSpan.Zero &&
+                (viewer._renderOnLoad || viewer._renderTimer?.IsEnabled == true))
+            {
+                viewer.RenderMarkdown(viewer.Markdown);
+            }
+            else if (viewer._renderTimer is { IsEnabled: true } timer)
+            {
+                timer.Interval = viewer.RenderDelay;
+            }
         }
 
         /// <summary>
@@ -1290,6 +1368,12 @@ namespace Mosaic.UI.Wpf.Controls
             try
             {
                 SetCurrentValue(MarkdownProperty, text);
+                // Equal text does not raise OnMarkdownChanged. Navigation still takes
+                // precedence over any pending preview of that same text.
+                if (_renderOnLoad || _renderTimer?.IsEnabled == true)
+                {
+                    RenderMarkdown(Markdown);
+                }
             }
             finally
             {
@@ -1389,6 +1473,8 @@ namespace Mosaic.UI.Wpf.Controls
         /// <param name="markdown">The Markdown text to render.</param>
         private void RenderMarkdown(string markdown)
         {
+            _renderTimer?.Stop();
+            _renderOnLoad = false;
             if (_richTextBox == null)
             {
                 return;
@@ -1412,7 +1498,8 @@ namespace Mosaic.UI.Wpf.Controls
                     markdown,
                     _resolvedSource ?? _storageFolderUri,
                     _storageFolderUri,
-                    HeadingBottomSpacing);
+                    HeadingBottomSpacing,
+                    _imageCache);
             }
             catch (Exception ex)
             {
@@ -1535,6 +1622,8 @@ namespace Mosaic.UI.Wpf.Controls
         private static void OnFindOptionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
             var viewer = (MarkdownViewer)d;
+            viewer._findRegexValid = false;
+            viewer._findRegex = null;
 
             if (viewer.IsFindPanelOpen)
             {
@@ -1586,8 +1675,13 @@ namespace Mosaic.UI.Wpf.Controls
             ClearHighlights();
             ClearEditorSelections();
 
-            var regex = MarkdownDocumentSearch.BuildRegex(FindText, FindMatchCase, FindWholeWords, FindUseRegex);
-            _matches = MarkdownDocumentSearch.FindAll(_richTextBox?.Document, regex);
+            if (!_findRegexValid)
+            {
+                _findRegex = MarkdownDocumentSearch.BuildRegex(FindText, FindMatchCase, FindWholeWords, FindUseRegex);
+                _findRegexValid = true;
+            }
+
+            _matches = MarkdownDocumentSearch.FindAll(_richTextBox?.Document, _findRegex);
             _currentMatchIndex = -1;
 
             ApplyHighlights();

@@ -402,7 +402,12 @@ namespace Mosaic.UI.Wpf.Controls
         /// <summary>
         /// Initializes a new instance of the <see cref="SyntaxEditor"/> class.
         /// </summary>
-        public SyntaxEditor()
+        public SyntaxEditor() : this(deferSearchPanel: false)
+        {
+        }
+
+        // Markdown previews can create many short-lived read-only editors per keystroke.
+        internal SyntaxEditor(bool deferSearchPanel)
         {
             this.FontFamily = new FontFamily("Consolas");
             this.FontSize = 12;
@@ -447,8 +452,11 @@ namespace Mosaic.UI.Wpf.Controls
             this.Loaded += this.OnLoaded;
             this.Unloaded += this.OnUnloaded;
 
-            this.EnsureSearchPanelResources();
-            this.EnsureSearchPanelInstalled();
+            if (!deferSearchPanel)
+            {
+                this.EnsureSearchPanelInstalled();
+            }
+
             this.ApplyTheme();
             this.ReloadHighlighting();
         }
@@ -916,7 +924,18 @@ namespace Mosaic.UI.Wpf.Controls
         /// the <see cref="ReplacePatternProperty"/> attached property on the panel.
         /// </summary>
         [Browsable(false)]
-        public SearchPanel? SearchPanel => _searchPanel;
+        public SearchPanel? SearchPanel
+        {
+            get
+            {
+                if (_searchPanel == null)
+                {
+                    this.EnsureSearchPanelInstalled();
+                }
+
+                return _searchPanel;
+            }
+        }
 
         /// <summary>
         /// Replaces the current search match and selects the next one. When the current selection is
@@ -1254,7 +1273,11 @@ namespace Mosaic.UI.Wpf.Controls
             if (d is SyntaxEditor editor)
             {
                 editor.ApplyTheme();
-                editor.ResetSearchPanelForThemeChange();
+                if (editor._searchPanel != null)
+                {
+                    editor.ResetSearchPanelForThemeChange();
+                }
+
                 editor.ReloadHighlighting();
             }
         }
