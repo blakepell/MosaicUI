@@ -79,7 +79,12 @@ public partial class App : MosaicApp<AppSettings, LauncherViewModel>
         _openRequestWait = ThreadPool.RegisterWaitForSingleObject(_openRequest,
             (_, _) => this.Dispatcher.BeginInvoke(() => _window.OpenLauncher()), null, Timeout.Infinite, false);
 
-        if (!e.Args.Contains(TrayArgument, StringComparer.OrdinalIgnoreCase))
+        if (e.Args.Contains("update", StringComparer.OrdinalIgnoreCase))
+        {
+            _window.OpenLauncher();
+            _window.ShowUpdateToast();
+        }
+        else if (!e.Args.Contains(TrayArgument, StringComparer.OrdinalIgnoreCase))
         {
             _window.OpenLauncher();
         }

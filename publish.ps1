@@ -166,8 +166,43 @@ function Invoke-PublishProfile {
     Write-Host ''
 
     $start = Get-Date
-    & dotnet publish $Item.ProjectPath "/p:PublishProfile=$($Item.ProfilePath)"
-    $exitCode = $LASTEXITCODE
+    $launcherPath = $null
+    $stoppedLauncher = $false
+    $exitCode = 1
+    try {
+        if ($Item.ProjectName -eq 'Launcher' -and $Item.PublishDir) {
+            $projectDir = Split-Path -Parent $Item.ProjectPath
+            $outputDir = [System.IO.Path]::Combine($projectDir, $Item.PublishDir)
+            $launcherPath = [System.IO.Path]::GetFullPath((Join-Path $outputDir 'Launcher.exe'))
+            foreach ($process in Get-Process -Name Launcher -ErrorAction SilentlyContinue) {
+                if ($process.Path -eq $launcherPath) {
+                    Stop-Process -InputObject $process -Force
+                    $stoppedLauncher = $true
+                    if (!$process.WaitForExit(10000)) {
+                        throw "Timed out waiting for Launcher to exit."
+                    }
+                }
+            }
+        }
+
+        & dotnet publish $Item.ProjectPath "/p:PublishProfile=$($Item.ProfilePath)" | Out-Host
+        $exitCode = $LASTEXITCODE
+    } catch {
+        Write-Warning $_.Exception.Message
+    }
+
+    if ($launcherPath -and ($exitCode -eq 0 -or $stoppedLauncher)) {
+        try {
+            if ($exitCode -eq 0) {
+                Start-Process -FilePath $launcherPath -WorkingDirectory $outputDir -ArgumentList 'update'
+            } else {
+                # Restore the previous app if it is still available after a failed publish.
+                Start-Process -FilePath $launcherPath -WorkingDirectory $outputDir
+            }
+        } catch {
+            Write-Warning "Could not start Launcher: $($_.Exception.Message)"
+        }
+    }
     $elapsed = ((Get-Date) - $start).TotalSeconds
 
     Write-Host ''

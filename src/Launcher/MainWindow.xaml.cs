@@ -1176,6 +1176,11 @@ public partial class MainWindow : Window, IDisposable
 
     #region Folders, panels, and toasts
 
+    internal void ShowUpdateToast()
+    {
+        this.ShowToast(ToastSeverity.Success, $"Launcher updated to version {typeof(App).Assembly.GetName().Version}");
+    }
+
     private async void OpenFolder(LaunchItem folder)
     {
         // Grow from the folder's tile. The grid shows another page, or search results, when the tile is not visible.
@@ -1420,8 +1425,8 @@ public partial class MainWindow : Window, IDisposable
     private ToastMessage ShowToast(ToastSeverity severity, string title, string message = "", string? actionText = null, Action? action = null)
     {
         return actionText is null || action is null
-            ? _toasts.Show(title, message, severity, ToastDuration, ToastQuadrant.TopRight)
-            : _toasts.Show(title, message, severity, ToastDuration, ToastQuadrant.TopRight, actionText, action);
+            ? _toasts.Show(title, message, severity, ToastDuration, ToastQuadrant.BottomMiddle)
+            : _toasts.Show(title, message, severity, ToastDuration, ToastQuadrant.BottomMiddle, actionText, action);
     }
 
     #endregion
