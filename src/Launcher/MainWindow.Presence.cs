@@ -24,6 +24,9 @@ public partial class MainWindow
     private const int MaxFolderRows = 3;
     private const double MinPanelWidth = 568, MinPanelHeight = 540;
 
+    // Too faint to see, but WPF skips drawing an element whose opacity is 0.
+    private const double PreparingOpacity = 0.002;
+
     private WorkArea _workArea;
     private bool _isOpen;
     private bool _isPointerOnTray;
@@ -46,12 +49,14 @@ public partial class MainWindow
         _isOpen = true;
         var wasVisible = this.IsVisible;
         _workArea = WindowsIntegration.GetCurrentWorkArea();
+        this.CachePanel();
         this.PlaceWindow();
 
         if (!wasVisible)
         {
-            // The first frame is drawn before the animation starts, so slow first-time work does not skip part of it.
-            Motion.Set(Stage, OpacityProperty, 0);
+            // The panel is drawn before the animation starts, so slow first-time work does not skip part of it.
+            Motion.Set(StageOffset, TranslateTransform.YProperty, 0);
+            Motion.Set(Stage, OpacityProperty, PreparingOpacity);
             this.Show();
 
             // Moving to a monitor with another scale resizes the window, and that finishes only once it is visible.
@@ -65,6 +70,7 @@ public partial class MainWindow
         if (!wasVisible)
         {
             await this.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+            await WaitForFramesAsync();
         }
 
         if (_isOpen)
@@ -89,9 +95,6 @@ public partial class MainWindow
 
         // The border around the focused tile is drawn above the panel, so it would stay in place while the panel moves.
         Keyboard.ClearFocus();
-
-        // Animating a bitmap is smoother than drawing the shadow and every tile again for each frame.
-        Stage.CacheMode = new BitmapCache(_workArea.Scale);
 
         switch (this.Settings.Animation)
         {
@@ -157,29 +160,71 @@ public partial class MainWindow
     {
         var animation = this.Settings.Animation;
         var fades = animation == LauncherAnimation.Fade || (animation == LauncherAnimation.Slide && this.Settings.Position == LauncherPosition.Center);
-        Stage.CacheMode = animation == LauncherAnimation.None ? null : new BitmapCache(_workArea.Scale);
 
         if (!isReversing)
         {
             Motion.Set(StageOffset, TranslateTransform.YProperty, animation == LauncherAnimation.Slide ? this.SlideDistance : 0);
         }
 
-        // Text is drawn directly once the panel stops, which is sharper than the bitmap.
-        Action settle = () =>
-        {
-            if (_isOpen)
-            {
-                Stage.CacheMode = null;
-            }
-        };
-
-        Motion.Animate(StageOffset, TranslateTransform.YProperty, 0, animation == LauncherAnimation.Slide ? 340 : 0, false,
-            animation == LauncherAnimation.Slide ? settle : null);
-        Motion.Animate(Stage, OpacityProperty, 1, fades ? 200 : 0, false, animation == LauncherAnimation.Slide ? null : settle);
+        Motion.Animate(StageOffset, TranslateTransform.YProperty, 0, animation == LauncherAnimation.Slide ? 340 : 0);
+        Motion.Animate(Stage, OpacityProperty, 1, fades ? 200 : 0);
     }
 
-    private void FinishClosing()
+    /// <summary>
+    /// Draws the panel from a bitmap, which is smoother to animate than the shadow and every tile. The bitmap is kept,
+    /// because drawing it again takes about as long as an animation, which then skips most of its frames. The cost is text
+    /// that is slightly softer than when WPF draws it directly.
+    /// </summary>
+    private void CachePanel()
     {
+        if (Stage.CacheMode is not BitmapCache cache || cache.RenderAtScale != _workArea.Scale)
+        {
+            Stage.CacheMode = new BitmapCache(_workArea.Scale) { SnapsToDevicePixels = true };
+        }
+    }
+
+    /// <summary>
+    /// Waits until the changes made so far are on the screen. WPF starts a frame only after it has shown an earlier one,
+    /// and it can have one more waiting.
+    /// </summary>
+    private static Task WaitForFramesAsync()
+    {
+        var remaining = 3;
+        var last = TimeSpan.MinValue;
+        var shown = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        CompositionTarget.Rendering += OnRendering;
+        return shown.Task;
+
+        void OnRendering(object? sender, EventArgs e)
+        {
+            // WPF can raise this more than once for a frame.
+            var time = ((RenderingEventArgs)e).RenderingTime;
+            if (time == last)
+            {
+                return;
+            }
+
+            last = time;
+            if (--remaining == 0)
+            {
+                CompositionTarget.Rendering -= OnRendering;
+                shown.SetResult();
+            }
+        }
+    }
+
+    private async void FinishClosing()
+    {
+        if (_isOpen)
+        {
+            return;
+        }
+
+        // Windows keeps the last frame of a hidden transparent window and shows it again before WPF draws a new one.
+        // That frame has to be empty, or the whole panel flashes the next time the launcher opens.
+        Motion.Set(Stage, OpacityProperty, 0);
+        await WaitForFramesAsync();
+
         // The user can open the launcher again before the animation ends.
         if (_isOpen)
         {
@@ -187,7 +232,6 @@ public partial class MainWindow
         }
 
         this.Hide();
-        Stage.CacheMode = null;
         _viewModel.IsPinned = false;
         _viewModel.SearchText = "";
         _viewModel.OpenFolder = null;
