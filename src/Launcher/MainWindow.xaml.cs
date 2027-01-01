@@ -1075,6 +1075,11 @@ public partial class MainWindow : Window, IDisposable
 
     private bool NavigateFromSearch(Key key)
     {
+        if (key is Key.Down or Key.Up or Key.Tab or Key.Enter)
+        {
+            _viewModel.FinishSearch();
+        }
+
         if (!_viewModel.IsSearching)
         {
             if (key == Key.Down)

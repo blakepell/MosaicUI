@@ -51,18 +51,22 @@
                         <RowDefinition Height="56" />
                     </Grid.RowDefinitions>
 
-                    <Border
-                        Grid.RowSpan="4"
-                        Background="#FF18181C"
-                        CornerRadius="12">
-                        <Border.Effect>
-                            <DropShadowEffect
-                                BlurRadius="24"
-                                Direction="270"
-                                Opacity=".55"
-                                ShadowDepth="4" />
-                        </Border.Effect>
-                    </Border>
+                    <!--  Every change to something inside an effect's bounds draws the effect again, unless a bitmap holds the result.  -->
+                    <Grid
+                        x:Name="PanelShadow"
+                        Grid.RowSpan="4">
+                        <Border
+                            Background="#FF18181C"
+                            CornerRadius="12">
+                            <Border.Effect>
+                                <DropShadowEffect
+                                    BlurRadius="24"
+                                    Direction="270"
+                                    Opacity=".55"
+                                    ShadowDepth="4" />
+                            </Border.Effect>
+                        </Border>
+                    </Grid>
                     <Border
                         Grid.RowSpan="4"
                         Background="{DynamicResource {x:Static mosaic:MosaicTheme.WindowBackgroundBrush}}"

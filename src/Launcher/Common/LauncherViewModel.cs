@@ -17,6 +17,13 @@ namespace Launcher.Common;
 /// </summary>
 public sealed class LauncherViewModel : ObservableObject
 {
+    /// <summary>
+    /// How long typing has to pause before the results change. Drawing them takes longer than drawing the typed text, which
+    /// would otherwise wait for them.
+    /// </summary>
+    private static readonly TimeSpan SearchDelay = TimeSpan.FromMilliseconds(150);
+
+    private DispatcherTimer? _searchTimer;
     private LaunchItem? _completedScript;
     private bool _isCompleting;
 
@@ -36,7 +43,7 @@ public sealed class LauncherViewModel : ObservableObject
                 // Completing a name keeps the results, so the user can still move to another one.
                 if (!_isCompleting)
                 {
-                    this.UpdateResults();
+                    this.ScheduleSearch();
                 }
 
                 this.UpdateArgumentItem();
@@ -47,7 +54,8 @@ public sealed class LauncherViewModel : ObservableObject
     public bool IsSearching { get; private set => this.SetProperty(ref field, value); }
 
     /// <summary>
-    /// Gets the items that match <see cref="SearchText"/>, best match first.
+    /// Gets the items that match <see cref="SearchText"/>, best match first. While the user types they can be the ones for
+    /// an earlier text, until <see cref="FinishSearch"/> is called or typing pauses.
     /// </summary>
     public IReadOnlyList<LaunchItem> Results { get; private set => this.SetProperty(ref field, value); } = [];
 
@@ -88,8 +96,39 @@ public sealed class LauncherViewModel : ObservableObject
     /// </summary>
     public LaunchItem? OpenFolder { get; set => this.SetProperty(ref field, value); }
 
+    private void ScheduleSearch()
+    {
+        // Clearing the text goes back to the tiles at once.
+        if (string.IsNullOrWhiteSpace(this.SearchText))
+        {
+            this.UpdateResults();
+            return;
+        }
+
+        if (_searchTimer is null)
+        {
+            _searchTimer = new DispatcherTimer { Interval = SearchDelay };
+            _searchTimer.Tick += (_, _) => this.UpdateResults();
+        }
+
+        _searchTimer.Stop();
+        _searchTimer.Start();
+    }
+
+    /// <summary>
+    /// Updates the results now if they are still waiting for a pause in typing, for use before acting on them.
+    /// </summary>
+    public void FinishSearch()
+    {
+        if (_searchTimer is { IsEnabled: true })
+        {
+            this.UpdateResults();
+        }
+    }
+
     public void UpdateResults()
     {
+        _searchTimer?.Stop();
         this.IsSearching = !string.IsNullOrWhiteSpace(this.SearchText);
         var results = LauncherLibrary.Search(this.Items, this.SearchText, out var scripts);
 
@@ -101,7 +140,16 @@ public sealed class LauncherViewModel : ObservableObject
         }
 
         _completedScript = null;
-        this.Results = results;
+        if (results.SequenceEqual(this.Results))
+        {
+            // Keep the list, so its rows are not created again, but still select the best match.
+            this.OnPropertyChanged(nameof(this.Results));
+        }
+        else
+        {
+            this.Results = results;
+        }
+
         this.TypedCommandSearch = this.IsSearching && results.Count == 0 ? this.FindTypedCommandAsync(this.SearchText) : Task.CompletedTask;
     }
 
@@ -122,12 +170,14 @@ public sealed class LauncherViewModel : ObservableObject
     /// </summary>
     public void CompleteScript(LaunchItem script)
     {
+        _searchTimer?.Stop();
         _completedScript = script;
 
         // An edit command without an item has to look for one.
         _isCompleting = script.Kind != LaunchItemKind.EditCommand || script.EditTarget is not null;
         this.SearchText = LauncherLibrary.Complete(script, this.SearchText);
         _isCompleting = false;
+        this.FinishSearch();
     }
 
     /// <summary>

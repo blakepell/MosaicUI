@@ -178,7 +178,7 @@ public partial class MainWindow
     /// </summary>
     private void CachePanel()
     {
-        foreach (var element in new UIElement[] { PanelContent, FolderCard, SheetCard })
+        foreach (var element in new UIElement[] { PanelShadow, PanelContent, FolderCard, SheetCard })
         {
             if (element.CacheMode is not BitmapCache cache || cache.RenderAtScale != _workArea.Scale)
             {
