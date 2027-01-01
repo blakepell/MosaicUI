@@ -23,6 +23,7 @@ public sealed class LauncherViewModel : ObservableObject
     /// </summary>
     private static readonly TimeSpan SearchDelay = TimeSpan.FromMilliseconds(150);
 
+    private readonly ItemAvailability _availability = new();
     private DispatcherTimer? _searchTimer;
     private LaunchItem? _completedScript;
     private bool _isCompleting;
@@ -64,6 +65,12 @@ public sealed class LauncherViewModel : ObservableObject
     /// <see cref="Results"/> has what it found.
     /// </summary>
     public Task TypedCommandSearch { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
+    /// Gets the check for <see cref="Results"/> that were never looked for on this computer. It ends after the missing ones
+    /// are removed.
+    /// </summary>
+    internal Task AvailabilityCheck { get; private set; } = Task.CompletedTask;
 
     /// <summary>
     /// Gets or sets the search result that is selected.
@@ -130,7 +137,9 @@ public sealed class LauncherViewModel : ObservableObject
     {
         _searchTimer?.Stop();
         this.IsSearching = !string.IsNullOrWhiteSpace(this.SearchText);
-        var results = LauncherLibrary.Search(this.Items, this.SearchText, out var scripts);
+        var matches = LauncherLibrary.Search(this.Items, this.SearchText, out var scripts);
+        var results = this.Settings.ShowMissingInSearch ? matches : matches.Where(x => !_availability.IsMissing(x)).ToList();
+        this.AvailabilityCheck = this.Settings.ShowMissingInSearch ? Task.CompletedTask : this.CheckNewMatchesAsync(matches);
 
         // Once the user chose a script, what follows its name can only be its arguments.
         if (_completedScript is not null && scripts.Contains(_completedScript))
@@ -151,6 +160,35 @@ public sealed class LauncherViewModel : ObservableObject
         }
 
         this.TypedCommandSearch = this.IsSearching && results.Count == 0 ? this.FindTypedCommandAsync(this.SearchText) : Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Looks again for what every item opens, so that searches can leave out the ones that are missing.
+    /// </summary>
+    public async Task RefreshAvailabilityAsync()
+    {
+        if (!this.Settings.ShowMissingInSearch)
+        {
+            await _availability.RefreshAsync(this.Items.SelectMany(x => x.Items.Prepend(x)));
+            this.RemoveMissingResults();
+        }
+    }
+
+    private async Task CheckNewMatchesAsync(IReadOnlyList<LaunchItem> matches)
+    {
+        if (await _availability.CheckNewAsync(matches))
+        {
+            this.RemoveMissingResults();
+        }
+    }
+
+    private void RemoveMissingResults()
+    {
+        // A search that still waits for a pause in typing leaves them out itself.
+        if (!this.Settings.ShowMissingInSearch && _searchTimer is not { IsEnabled: true } && this.Results.Any(_availability.IsMissing))
+        {
+            this.UpdateResults();
+        }
     }
 
     private async Task FindTypedCommandAsync(string text)

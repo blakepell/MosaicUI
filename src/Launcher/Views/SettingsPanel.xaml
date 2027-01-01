@@ -121,6 +121,14 @@
                     Toggled="StartupSwitch_OnToggled" />
             </mosaic:SettingsItem>
 
+            <TextBlock Style="{StaticResource GroupTitle}" Text="Search" />
+            <mosaic:SettingsItem
+                Title="Show missing items"
+                Description="Search also finds programs and files that are not available"
+                IconSource="/Assets/link-48.png">
+                <mosaic:ToggleSwitch AutomationProperties.Name="Show missing items in search" IsOn="{Binding ShowMissingInSearch}" />
+            </mosaic:SettingsItem>
+
             <TextBlock Style="{StaticResource GroupTitle}" Text="Tiles" />
             <mosaic:SettingsItem
                 Title="Tile size"

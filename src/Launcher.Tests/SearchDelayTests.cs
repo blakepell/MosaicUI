@@ -32,6 +32,7 @@ public sealed class SearchDelayTests
     public SearchDelayTests()
     {
         Settings.Items.Clear();
+        Settings.ShowMissingInSearch = false;
         _viewModel = new LauncherViewModel();
         _viewModel.Items.Add(_notepad);
         _viewModel.Items.Add(_script);
@@ -91,5 +92,30 @@ public sealed class SearchDelayTests
 
         Assert.Equal("note ", _viewModel.SearchText);
         Assert.Same(results, _viewModel.Results);
+    }
+
+    [Fact]
+    public async Task MissingItemsAreFoundOnlyWhenTheSettingIsOn()
+    {
+        var missing = new LaunchItem { Name = "Notepad old", Target = @"C:\No such directory\notepad.exe" };
+        _viewModel.Items.Add(missing);
+        Assert.False(new AppSettings().ShowMissingInSearch);
+
+        _viewModel.SearchText = "notep";
+        _viewModel.FinishSearch();
+        await _viewModel.AvailabilityCheck;
+        Assert.Equal([_notepad], _viewModel.Results);
+
+        // The command that edits an item still finds it, and so does the editor.
+        _viewModel.SearchText = "edit notepad old";
+        _viewModel.FinishSearch();
+        Assert.Same(missing, Assert.Single(_viewModel.Results).EditTarget);
+        LauncherLibrary.Filter(_viewModel.Items, "notepad old", out var matches);
+        Assert.Equal([missing], matches);
+
+        Settings.ShowMissingInSearch = true;
+        _viewModel.SearchText = "notep";
+        _viewModel.FinishSearch();
+        Assert.Equal([_notepad, missing], _viewModel.Results);
     }
 }

@@ -212,6 +212,22 @@ internal static class NativeMethods
     public static extern void SHCreateItemFromParsingName(string path, IntPtr context, in Guid interfaceId,
         [MarshalAs(UnmanagedType.Interface)] out IShellItemImageFactory item);
 
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SHParseDisplayName(string name, IntPtr context, out IntPtr idList, uint attributes, IntPtr attributesOut);
+
+    /// <summary>
+    /// Returns whether the Windows shell finds an object, such as an app in <c>shell:AppsFolder</c>.
+    /// </summary>
+    public static bool ShellItemExists(string name)
+    {
+        const int fileNotFound = unchecked((int)0x80070002), pathNotFound = unchecked((int)0x80070003), notFound = unchecked((int)0x80070490);
+        var result = SHParseDisplayName(name, IntPtr.Zero, out var idList, 0, IntPtr.Zero);
+        Marshal.FreeCoTaskMem(idList);
+
+        // Any other error says nothing about the object.
+        return result is not (fileNotFound or pathNotFound or notFound);
+    }
+
     /// <summary>
     /// Adds extended styles to a window.
     /// </summary>

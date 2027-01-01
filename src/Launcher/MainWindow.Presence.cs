@@ -47,6 +47,7 @@ public partial class MainWindow
         }
 
         _isOpen = true;
+        _ = _viewModel.RefreshAvailabilityAsync();
         var wasVisible = this.IsVisible;
         _workArea = WindowsIntegration.GetCurrentWorkArea();
         this.CachePanel();

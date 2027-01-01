@@ -147,6 +147,10 @@ public partial class MainWindow : Window, IDisposable
             case nameof(AppSettings.OpenWithHotKey) or nameof(AppSettings.HotKey):
                 this.ApplyHotKeys();
                 break;
+            case nameof(AppSettings.ShowMissingInSearch):
+                _viewModel.UpdateResults();
+                _ = _viewModel.RefreshAvailabilityAsync();
+                break;
             case nameof(AppSettings.ShowInTaskbar):
                 this.ApplyTaskbarButton();
                 break;

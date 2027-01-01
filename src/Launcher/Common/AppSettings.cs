@@ -162,6 +162,12 @@ public sealed class AppSettings : ObservableObject, IAppSettings, IJsonOnDeseria
     public double BackdropShade { get; set => this.SetProperty(ref field, Math.Clamp(value, 0, 0.8)); } = 0.15;
 
     /// <summary>
+    /// Gets or sets a value that indicates whether typed searches also find programs and files that are not on this
+    /// computer or cannot be reached. The editor always shows them.
+    /// </summary>
+    public bool ShowMissingInSearch { get; set => this.SetProperty(ref field, value); }
+
+    /// <summary>
     /// Gets or sets the folder that the last custom icon was chosen from, which is where choosing the next one starts.
     /// </summary>
     public string? LastIconFolder { get; set => this.SetProperty(ref field, value); }

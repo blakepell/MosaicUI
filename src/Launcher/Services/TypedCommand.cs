@@ -101,7 +101,7 @@ internal static class TypedCommand
     /// <param name="target">A path, or the name of a program with or without its extension.</param>
     /// <param name="isPath">Whether the target is a path rather than a name.</param>
     /// <returns>The full path of something that exists, or <see langword="null"/>.</returns>
-    private static string? FindTarget(string target, out bool isPath)
+    internal static string? FindTarget(string target, out bool isPath)
     {
         target = Environment.ExpandEnvironmentVariables(target).Trim();
 
