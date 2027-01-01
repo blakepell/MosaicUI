@@ -141,13 +141,13 @@ public sealed class AppSettings : ObservableObject, IAppSettings, IJsonOnDeseria
     /// <summary>
     /// Gets or sets how many lines a tile's name can wrap onto before it is cut off with an ellipsis, from 1 to 3.
     /// </summary>
-    public int NameLines { get; set => this.SetProperty(ref field, Math.Clamp(value, MinNameLines, MaxNameLines)); } = 1;
+    public int NameLines { get; set => this.SetProperty(ref field, Math.Clamp(value, MinNameLines, MaxNameLines)); } = 2;
 
     /// <summary>
     /// Gets or sets a value that indicates whether every tile shows its card. When <see langword="false"/>, a tile's
     /// card appears only while the pointer is over it.
     /// </summary>
-    public bool ShowCards { get; set => this.SetProperty(ref field, value); } = true;
+    public bool ShowCards { get; set => this.SetProperty(ref field, value); }
 
     public LauncherBackdrop Backdrop { get; set => this.SetProperty(ref field, value); }
 
