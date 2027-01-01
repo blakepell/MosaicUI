@@ -1171,7 +1171,7 @@ public partial class MainWindow : Window, IDisposable
 
     #region Folders, panels, and toasts
 
-    private void OpenFolder(LaunchItem folder)
+    private async void OpenFolder(LaunchItem folder)
     {
         // Grow from the folder's tile. The grid shows another page, or search results, when the tile is not visible.
         var origin = new Point(0.5, 0.5);
@@ -1186,13 +1186,28 @@ public partial class MainWindow : Window, IDisposable
         FolderGrid.JumpToPage(0);
         FolderCard.RenderTransformOrigin = origin;
         FolderLayer.Visibility = Visibility.Visible;
-        Motion.Set(FolderLayer, OpacityProperty, 0);
+        Motion.Set(FolderDim, OpacityProperty, 0);
+        Motion.Set(FolderCard, OpacityProperty, PreparingOpacity);
         Motion.Set(FolderScale, ScaleTransform.ScaleXProperty, 0.8);
         Motion.Set(FolderScale, ScaleTransform.ScaleYProperty, 0.8);
-        Motion.Animate(FolderLayer, OpacityProperty, 1, 160);
-        Motion.Animate(FolderScale, ScaleTransform.ScaleXProperty, 1, 260);
-        Motion.Animate(FolderScale, ScaleTransform.ScaleYProperty, 1, 260);
         FolderGrid.FocusItem(0);
+
+        if (Motion.IsEnabled)
+        {
+            // The tiles are created and drawn before the animation starts, so that work does not skip part of it.
+            await WaitForFramesAsync();
+
+            // The user can close the folder, or the launcher, in the meantime.
+            if (!ReferenceEquals(_viewModel.OpenFolder, folder))
+            {
+                return;
+            }
+        }
+
+        Motion.Animate(FolderDim, OpacityProperty, 1, 200, curve: Motion.Grow);
+        Motion.Animate(FolderCard, OpacityProperty, 1, 140, curve: Motion.Grow);
+        Motion.Animate(FolderScale, ScaleTransform.ScaleXProperty, 1, 240, curve: Motion.Grow);
+        Motion.Animate(FolderScale, ScaleTransform.ScaleYProperty, 1, 240, curve: Motion.Grow);
     }
 
     private void CloseFolder()
@@ -1213,7 +1228,8 @@ public partial class MainWindow : Window, IDisposable
         PinnedGrid.FocusItem(PinnedGrid.Items.IndexOf(folder));
         Motion.Animate(FolderScale, ScaleTransform.ScaleXProperty, 0.88, 130, true);
         Motion.Animate(FolderScale, ScaleTransform.ScaleYProperty, 0.88, 130, true);
-        Motion.Animate(FolderLayer, OpacityProperty, 0, 130, true, () =>
+        Motion.Animate(FolderDim, OpacityProperty, 0, 130, true);
+        Motion.Animate(FolderCard, OpacityProperty, 0, 130, true, () =>
         {
             if (_viewModel.OpenFolder is null)
             {

@@ -37,270 +37,280 @@
                 <TranslateTransform x:Name="StageOffset" />
             </Grid.RenderTransform>
 
-            <Border Background="#FF18181C" CornerRadius="12">
-                <Border.Effect>
-                    <DropShadowEffect
-                        BlurRadius="24"
-                        Direction="270"
-                        Opacity=".55"
-                        ShadowDepth="4" />
-                </Border.Effect>
-            </Border>
-            <Border Background="{DynamicResource {x:Static mosaic:MosaicTheme.WindowBackgroundBrush}}" CornerRadius="12" />
-            <Border
-                x:Name="Shade"
-                Background="Black"
-                CornerRadius="12"
-                Opacity=".15" />
-
             <Grid
                 x:Name="LauncherPanel"
                 LostMouseCapture="Panel_OnLostMouseCapture"
                 MouseLeftButtonUp="Panel_OnMouseLeftButtonUp"
                 MouseMove="Panel_OnMouseMove">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="78" />
-                    <RowDefinition Height="44" />
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="56" />
-                </Grid.RowDefinitions>
-
-                <mosaic:SearchBox
-                    x:Name="SearchInput"
-                    Margin="24,18,24,0"
-                    VerticalAlignment="Center"
-                    AutomationProperties.Name="Search"
-                    Style="{StaticResource LauncherSearch}"
-                    Tag="{Binding ArgumentItem}"
-                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                    Watermark="Search your programs" />
-
-                <!--#region Pinned items-->
-                <Grid
-                    x:Name="PinnedView"
-                    Grid.Row="1"
-                    Grid.RowSpan="2">
+                <!--  Drawn from a bitmap of its own, so it is not drawn again while a folder or a panel opens in front of it.  -->
+                <Grid x:Name="PanelContent">
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="78" />
                         <RowDefinition Height="44" />
                         <RowDefinition Height="*" />
+                        <RowDefinition Height="56" />
                     </Grid.RowDefinitions>
-                    <TextBlock
-                        Margin="30,0,0,0"
-                        VerticalAlignment="Center"
-                        FontFamily="{StaticResource TitleFont}"
-                        FontSize="15"
-                        FontWeight="SemiBold"
-                        Text="Pinned" />
-                    <Button
-                        x:Name="AddButton"
-                        Margin="0,0,28,0"
-                        Padding="10,5"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Center"
-                        AutomationProperties.Name="Add"
-                        Click="AddButton_OnClick"
-                        Style="{StaticResource LauncherButton}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock
-                                Margin="0,0,7,0"
-                                VerticalAlignment="Center"
-                                FontFamily="{StaticResource IconFont}"
-                                FontSize="11"
-                                Text="&#xE710;" />
-                            <TextBlock FontSize="12" Text="Add" />
-                        </StackPanel>
-                    </Button>
 
-                    <controls:TileGrid
-                        x:Name="PinnedGrid"
-                        Grid.Row="1"
-                        Margin="24,2,24,0"
-                        AutomationProperties.Name="Pinned items"
-                        ButtonBase.Click="Tile_OnClick"
-                        ItemsSource="{Binding PinnedItems}"
-                        PreviewKeyDown="Tile_OnPreviewKeyDown"
-                        PreviewMouseLeftButtonDown="Tile_OnPreviewMouseLeftButtonDown"
-                        PreviewMouseMove="Tile_OnPreviewMouseMove"
-                        PreviewMouseRightButtonUp="Item_OnPreviewMouseRightButtonUp" />
+                    <Border
+                        Grid.RowSpan="4"
+                        Background="#FF18181C"
+                        CornerRadius="12">
+                        <Border.Effect>
+                            <DropShadowEffect
+                                BlurRadius="24"
+                                Direction="270"
+                                Opacity=".55"
+                                ShadowDepth="4" />
+                        </Border.Effect>
+                    </Border>
+                    <Border
+                        Grid.RowSpan="4"
+                        Background="{DynamicResource {x:Static mosaic:MosaicTheme.WindowBackgroundBrush}}"
+                        CornerRadius="12" />
+                    <Border
+                        x:Name="Shade"
+                        Grid.RowSpan="4"
+                        Background="Black"
+                        CornerRadius="12"
+                        Opacity=".15" />
 
-                    <StackPanel
+                    <mosaic:SearchBox
+                        x:Name="SearchInput"
+                        Margin="24,18,24,0"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="Search"
+                        Style="{StaticResource LauncherSearch}"
+                        Tag="{Binding ArgumentItem}"
+                        Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                        Watermark="Search your programs" />
+
+                    <!--#region Pinned items-->
+                    <Grid
+                        x:Name="PinnedView"
                         Grid.Row="1"
-                        Margin="40,0,40,40"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center">
-                        <StackPanel.Style>
-                            <Style TargetType="StackPanel">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding PinnedItems.Count}" Value="0">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </StackPanel.Style>
+                        Grid.RowSpan="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="44" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
                         <TextBlock
-                            HorizontalAlignment="Center"
-                            FontFamily="{StaticResource IconFont}"
-                            FontSize="42"
-                            Foreground="{StaticResource TertiaryText}"
-                            Text="&#xE718;" />
-                        <TextBlock
-                            Margin="0,16,0,6"
-                            HorizontalAlignment="Center"
+                            Margin="30,0,0,0"
+                            VerticalAlignment="Center"
                             FontFamily="{StaticResource TitleFont}"
-                            FontSize="20"
+                            FontSize="15"
                             FontWeight="SemiBold"
-                            Text="No pinned items" />
-                        <TextBlock
-                            MaxWidth="380"
-                            Foreground="{StaticResource SecondaryText}"
-                            LineHeight="20"
-                            Text="Turn on Keep open and drag programs here from File Explorer, or choose them below."
-                            TextAlignment="Center"
-                            TextWrapping="Wrap" />
-                        <StackPanel
-                            Margin="0,20,0,0"
-                            HorizontalAlignment="Center"
-                            Orientation="Horizontal">
-                            <Button
-                                Margin="0,0,10,0"
-                                Click="AddApps_OnClick"
-                                Content="Installed apps"
-                                Style="{StaticResource PrimaryButton}" />
-                            <Button
-                                Click="AddFiles_OnClick"
-                                Content="Browse for a program"
-                                Style="{StaticResource LauncherButton}" />
-                        </StackPanel>
-                    </StackPanel>
-                </Grid>
-                <!--#endregion-->
-
-                <!--#region Search results-->
-                <Grid
-                    x:Name="ResultsView"
-                    Grid.Row="1"
-                    Grid.RowSpan="2"
-                    Margin="24,6,24,10"
-                    Visibility="Collapsed">
-                    <ListBox
-                        x:Name="ResultsList"
-                        AutomationProperties.Name="Search results"
-                        ItemsSource="{Binding Results}"
-                        PreviewMouseLeftButtonUp="Results_OnPreviewMouseLeftButtonUp"
-                        PreviewMouseRightButtonUp="Item_OnPreviewMouseRightButtonUp"
-                        SelectedItem="{Binding SelectedResult, Mode=OneWayToSource}"
-                        Style="{StaticResource LauncherList}">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate DataType="{x:Type models:LaunchItem}">
-                                <DockPanel>
-                                    <Image
-                                        Width="32"
-                                        Height="32"
-                                        Margin="0,0,14,0"
-                                        RenderOptions.BitmapScalingMode="HighQuality"
-                                        Source="{Binding Icon}" />
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock
-                                            FontSize="14"
-                                            Text="{Binding Name}"
-                                            TextTrimming="CharacterEllipsis" />
-                                        <TextBlock
-                                            FontSize="11.5"
-                                            Foreground="{StaticResource TertiaryText}"
-                                            Text="{Binding Description}"
-                                            TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                </DockPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                    <TextBlock
-                        Margin="0,60,0,0"
-                        HorizontalAlignment="Center"
-                        FontSize="14"
-                        Foreground="{StaticResource SecondaryText}"
-                        Text="Nothing you pinned matches that search">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Results.Count}" Value="0">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                </Grid>
-                <!--#endregion-->
-
-                <Border
-                    Grid.Row="3"
-                    Background="{StaticResource BarBackground}"
-                    CornerRadius="0,0,12,12">
-                    <DockPanel Margin="26,0,20,0">
-                        <Image
-                            Width="22"
-                            Height="22"
-                            Margin="0,0,10,0"
-                            RenderOptions.BitmapScalingMode="HighQuality"
-                            Source="/Assets/dashboard-48.png" />
+                            Text="Pinned" />
                         <Button
+                            x:Name="AddButton"
+                            Margin="0,0,28,0"
+                            Padding="10,5"
+                            HorizontalAlignment="Right"
                             VerticalAlignment="Center"
-                            AutomationProperties.Name="Settings"
-                            Click="Settings_OnClick"
-                            Content="&#xE713;"
-                            DockPanel.Dock="Right"
-                            Style="{StaticResource IconButton}"
-                            ToolTip="Settings" />
-                        <ToggleButton
-                            Margin="0,0,4,0"
-                            VerticalAlignment="Center"
-                            AutomationProperties.Name="Keep open"
-                            Content="&#xE718;"
-                            DockPanel.Dock="Right"
-                            IsChecked="{Binding IsPinned}"
-                            Style="{StaticResource IconToggle}"
-                            ToolTip="Keep open, so you can drag programs here from File Explorer" />
-                        <Button
-                            x:Name="ImportButton"
-                            Margin="0,0,4,0"
-                            VerticalAlignment="Center"
-                            AutomationProperties.Name="Import"
-                            Click="ImportButton_OnClick"
-                            Content="&#xE8B5;"
-                            DockPanel.Dock="Right"
-                            Style="{StaticResource IconButton}"
-                            ToolTip="Import items from another program" />
-                        <Button
-                            Margin="0,0,4,0"
-                            VerticalAlignment="Center"
-                            AutomationProperties.Name="Edit items"
-                            Click="Editor_OnClick"
-                            DockPanel.Dock="Right"
-                            Style="{StaticResource IconButton}"
-                            ToolTip="View and edit all items">
-                            <!--  The same hierarchy as hierarchy-96.png, drawn like the glyphs of the other buttons.  -->
-                            <Path
-                                Width="16"
-                                Height="16"
-                                Data="M.5,6.25 H4 V9.75 H.5 Z M12,.5 H15.5 V4 H12 Z M12,6.25 H15.5 V9.75 H12 Z M12,12 H15.5 V15.5 H12 Z M4,8 H12 M12,2.25 H8 V13.75 H12"
-                                SnapsToDevicePixels="False"
-                                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
-                                StrokeLineJoin="Round"
-                                StrokeThickness="1.1" />
+                            AutomationProperties.Name="Add"
+                            Click="AddButton_OnClick"
+                            Style="{StaticResource LauncherButton}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock
+                                    Margin="0,0,7,0"
+                                    VerticalAlignment="Center"
+                                    FontFamily="{StaticResource IconFont}"
+                                    FontSize="11"
+                                    Text="&#xE710;" />
+                                <TextBlock FontSize="12" Text="Add" />
+                            </StackPanel>
                         </Button>
-                        <TextBlock VerticalAlignment="Center" Text="Launcher" />
-                    </DockPanel>
-                </Border>
+
+                        <controls:TileGrid
+                            x:Name="PinnedGrid"
+                            Grid.Row="1"
+                            Margin="24,2,24,0"
+                            AutomationProperties.Name="Pinned items"
+                            ButtonBase.Click="Tile_OnClick"
+                            ItemsSource="{Binding PinnedItems}"
+                            PreviewKeyDown="Tile_OnPreviewKeyDown"
+                            PreviewMouseLeftButtonDown="Tile_OnPreviewMouseLeftButtonDown"
+                            PreviewMouseMove="Tile_OnPreviewMouseMove"
+                            PreviewMouseRightButtonUp="Item_OnPreviewMouseRightButtonUp" />
+
+                        <StackPanel
+                            Grid.Row="1"
+                            Margin="40,0,40,40"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding PinnedItems.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                FontFamily="{StaticResource IconFont}"
+                                FontSize="42"
+                                Foreground="{StaticResource TertiaryText}"
+                                Text="&#xE718;" />
+                            <TextBlock
+                                Margin="0,16,0,6"
+                                HorizontalAlignment="Center"
+                                FontFamily="{StaticResource TitleFont}"
+                                FontSize="20"
+                                FontWeight="SemiBold"
+                                Text="No pinned items" />
+                            <TextBlock
+                                MaxWidth="380"
+                                Foreground="{StaticResource SecondaryText}"
+                                LineHeight="20"
+                                Text="Turn on Keep open and drag programs here from File Explorer, or choose them below."
+                                TextAlignment="Center"
+                                TextWrapping="Wrap" />
+                            <StackPanel
+                                Margin="0,20,0,0"
+                                HorizontalAlignment="Center"
+                                Orientation="Horizontal">
+                                <Button
+                                    Margin="0,0,10,0"
+                                    Click="AddApps_OnClick"
+                                    Content="Installed apps"
+                                    Style="{StaticResource PrimaryButton}" />
+                                <Button
+                                    Click="AddFiles_OnClick"
+                                    Content="Browse for a program"
+                                    Style="{StaticResource LauncherButton}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                    <!--#endregion-->
+
+                    <!--#region Search results-->
+                    <Grid
+                        x:Name="ResultsView"
+                        Grid.Row="1"
+                        Grid.RowSpan="2"
+                        Margin="24,6,24,10"
+                        Visibility="Collapsed">
+                        <ListBox
+                            x:Name="ResultsList"
+                            AutomationProperties.Name="Search results"
+                            ItemsSource="{Binding Results}"
+                            PreviewMouseLeftButtonUp="Results_OnPreviewMouseLeftButtonUp"
+                            PreviewMouseRightButtonUp="Item_OnPreviewMouseRightButtonUp"
+                            SelectedItem="{Binding SelectedResult, Mode=OneWayToSource}"
+                            Style="{StaticResource LauncherList}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type models:LaunchItem}">
+                                    <DockPanel>
+                                        <Image
+                                            Width="32"
+                                            Height="32"
+                                            Margin="0,0,14,0"
+                                            RenderOptions.BitmapScalingMode="HighQuality"
+                                            Source="{Binding Icon}" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock
+                                                FontSize="14"
+                                                Text="{Binding Name}"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <TextBlock
+                                                FontSize="11.5"
+                                                Foreground="{StaticResource TertiaryText}"
+                                                Text="{Binding Description}"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock
+                            Margin="0,60,0,0"
+                            HorizontalAlignment="Center"
+                            FontSize="14"
+                            Foreground="{StaticResource SecondaryText}"
+                            Text="Nothing you pinned matches that search">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Results.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                    <!--#endregion-->
+
+                    <Border
+                        Grid.Row="3"
+                        Background="{StaticResource BarBackground}"
+                        CornerRadius="0,0,12,12">
+                        <DockPanel Margin="26,0,20,0">
+                            <Image
+                                Width="22"
+                                Height="22"
+                                Margin="0,0,10,0"
+                                RenderOptions.BitmapScalingMode="HighQuality"
+                                Source="/Assets/dashboard-48.png" />
+                            <Button
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="Settings"
+                                Click="Settings_OnClick"
+                                Content="&#xE713;"
+                                DockPanel.Dock="Right"
+                                Style="{StaticResource IconButton}"
+                                ToolTip="Settings" />
+                            <ToggleButton
+                                Margin="0,0,4,0"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="Keep open"
+                                Content="&#xE718;"
+                                DockPanel.Dock="Right"
+                                IsChecked="{Binding IsPinned}"
+                                Style="{StaticResource IconToggle}"
+                                ToolTip="Keep open, so you can drag programs here from File Explorer" />
+                            <Button
+                                x:Name="ImportButton"
+                                Margin="0,0,4,0"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="Import"
+                                Click="ImportButton_OnClick"
+                                Content="&#xE8B5;"
+                                DockPanel.Dock="Right"
+                                Style="{StaticResource IconButton}"
+                                ToolTip="Import items from another program" />
+                            <Button
+                                Margin="0,0,4,0"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="Edit items"
+                                Click="Editor_OnClick"
+                                DockPanel.Dock="Right"
+                                Style="{StaticResource IconButton}"
+                                ToolTip="View and edit all items">
+                                <!--  The same hierarchy as hierarchy-96.png, drawn like the glyphs of the other buttons.  -->
+                                <Path
+                                    Width="16"
+                                    Height="16"
+                                    Data="M.5,6.25 H4 V9.75 H.5 Z M12,.5 H15.5 V4 H12 Z M12,6.25 H15.5 V9.75 H12 Z M12,12 H15.5 V15.5 H12 Z M4,8 H12 M12,2.25 H8 V13.75 H12"
+                                    SnapsToDevicePixels="False"
+                                    Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                                    StrokeLineJoin="Round"
+                                    StrokeThickness="1.1" />
+                            </Button>
+                            <TextBlock VerticalAlignment="Center" Text="Launcher" />
+                        </DockPanel>
+                    </Border>
+                </Grid>
 
                 <!--#region Open folder-->
                 <Grid
                     x:Name="FolderLayer"
-                    Grid.RowSpan="4"
                     Visibility="Collapsed">
                     <Border
+                        x:Name="FolderDim"
                         Background="#8C000000"
                         CornerRadius="12"
                         MouseLeftButtonDown="FolderBackground_OnMouseLeftButtonDown" />
@@ -360,7 +370,6 @@
                 <!--#region Settings, properties, and the app picker-->
                 <Grid
                     x:Name="SheetLayer"
-                    Grid.RowSpan="4"
                     Visibility="Collapsed">
                     <Border
                         Background="#8C000000"
@@ -404,7 +413,7 @@
                 <!--#endregion-->
 
                 <!--  Toasts have their own adorner layer, so they move and fade with the panel when it opens and closes.  -->
-                <AdornerDecorator Grid.RowSpan="4">
+                <AdornerDecorator>
                     <Grid x:Name="ToastSurface" />
                 </AdornerDecorator>
             </Grid>

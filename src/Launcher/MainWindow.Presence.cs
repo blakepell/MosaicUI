@@ -173,13 +173,17 @@ public partial class MainWindow
     /// <summary>
     /// Draws the panel from a bitmap, which is smoother to animate than the shadow and every tile. The bitmap is kept,
     /// because drawing it again takes about as long as an animation, which then skips most of its frames. The cost is text
-    /// that is slightly softer than when WPF draws it directly.
+    /// that is slightly softer than when WPF draws it directly. What opens in front of the panel has its own bitmap. In a
+    /// shared one, each frame of its animation would draw the whole panel again.
     /// </summary>
     private void CachePanel()
     {
-        if (Stage.CacheMode is not BitmapCache cache || cache.RenderAtScale != _workArea.Scale)
+        foreach (var element in new UIElement[] { PanelContent, FolderCard, SheetCard })
         {
-            Stage.CacheMode = new BitmapCache(_workArea.Scale) { SnapsToDevicePixels = true };
+            if (element.CacheMode is not BitmapCache cache || cache.RenderAtScale != _workArea.Scale)
+            {
+                element.CacheMode = new BitmapCache(_workArea.Scale) { SnapsToDevicePixels = true };
+            }
         }
     }
 

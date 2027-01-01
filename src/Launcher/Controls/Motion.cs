@@ -21,6 +21,12 @@ internal static class Motion
     private static readonly KeySpline Accelerate = CreateSpline(0.7, 0, 1, 0.5);
 
     /// <summary>
+    /// Gets the curve for something that grows a short distance. The usual one covers most of that in the first two frames,
+    /// which looks like a jump.
+    /// </summary>
+    public static KeySpline Grow { get; } = CreateSpline(0.25, 0.6, 0.35, 1);
+
+    /// <summary>
     /// Gets a value that indicates whether Windows is set to show animations.
     /// </summary>
     public static bool IsEnabled => SystemParameters.ClientAreaAnimation;
@@ -29,7 +35,7 @@ internal static class Motion
     /// Animates a property from its current value to another one, which it keeps.
     /// </summary>
     public static void Animate(IAnimatable target, DependencyProperty property, double to, int milliseconds, bool isLeaving = false,
-        Action? completed = null)
+        Action? completed = null, KeySpline? curve = null)
     {
         var owner = (DependencyObject)target;
 
@@ -43,7 +49,7 @@ internal static class Motion
 
         // With no starting key frame, the animation starts from wherever an interrupted one left the property.
         var animation = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(milliseconds) };
-        animation.KeyFrames.Add(new SplineDoubleKeyFrame(to, KeyTime.FromPercent(1), isLeaving ? Accelerate : Decelerate));
+        animation.KeyFrames.Add(new SplineDoubleKeyFrame(to, KeyTime.FromPercent(1), curve ?? (isLeaving ? Accelerate : Decelerate)));
 
         if (completed is not null)
         {
