@@ -8,6 +8,8 @@
  * @license           : MIT - https://opensource.org/license/mit/
  */
 
+using System.ComponentModel;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Launcher.Models;
@@ -63,9 +65,20 @@ public enum LaunchWindowState
 /// <summary>
 /// An entry in the launcher: something to open, or a folder of entries.
 /// </summary>
-public sealed class LaunchItem : ObservableObject
+public sealed class LaunchItem : ObservableObject, IJsonOnDeserializing, IJsonOnDeserialized
 {
     private const int PreviewCount = 4;
+
+    /// <summary>
+    /// The properties that make up what the user set up. How often an item was launched is not part of that.
+    /// </summary>
+    private static readonly HashSet<string?> UserProperties =
+    [
+        nameof(Kind), nameof(Pinned), nameof(Name), nameof(Alias), nameof(MacroKey), nameof(Target), nameof(Script), nameof(Arguments),
+        nameof(WorkingDirectory), nameof(WindowState), nameof(RunAsAdministrator), nameof(IconLocation), nameof(CustomIcon)
+    ];
+
+    private bool _isLoading;
 
     private ImageSource? _icon;
     private bool _iconRequested;
@@ -79,6 +92,14 @@ public sealed class LaunchItem : ObservableObject
     {
         this.Items = [];
     }
+
+    /// <summary>
+    /// Gets the key that identifies the item, which never changes. An item that was saved without one receives it when
+    /// it is read.
+    /// </summary>
+    [JsonInclude]
+    [JsonConverter(typeof(ItemIdJsonConverter))]
+    public Guid Id { get; private set; } = Guid.NewGuid();
 
     public LaunchItemKind Kind
     {
@@ -227,6 +248,20 @@ public sealed class LaunchItem : ObservableObject
     }
 
     public DateTimeOffset DateAdded { get; set; } = DateTimeOffset.Now;
+
+    /// <summary>
+    /// Gets when the user last changed the item. For a folder that includes adding, removing, and moving the items in it,
+    /// but not changes to those items. Launching an item does not count. An item that was saved without this date
+    /// receives the one it was added on.
+    /// </summary>
+    [JsonInclude]
+    public DateTimeOffset LastUpdated { get; private set; } = DateTimeOffset.Now;
+
+    /// <summary>
+    /// Gets a value that indicates whether the item was read without an ID or a date, so what it received is not saved yet.
+    /// </summary>
+    [JsonIgnore]
+    internal bool IsUpgraded { get; private set; }
 
     /// <summary>
     /// Gets or sets the contents of a folder. It is empty for every other kind of item.
@@ -390,8 +425,9 @@ public sealed class LaunchItem : ObservableObject
     /// </summary>
     public LaunchItem CreateDraft()
     {
-        var draft = new LaunchItem { LaunchCount = this.LaunchCount, LastLaunched = this.LastLaunched, DateAdded = this.DateAdded };
+        var draft = new LaunchItem { Id = this.Id, LaunchCount = this.LaunchCount, LastLaunched = this.LastLaunched, DateAdded = this.DateAdded };
         draft.ApplyDraft(this);
+        draft.LastUpdated = this.LastUpdated;
         return draft;
     }
 
@@ -422,6 +458,57 @@ public sealed class LaunchItem : ObservableObject
     }
 
     public override string ToString() => this.Name;
+
+    /// <summary>
+    /// Replaces the ID, for an item that was read with the ID of another one.
+    /// </summary>
+    internal void RenewId()
+    {
+        this.Id = Guid.NewGuid();
+        this.IsUpgraded = true;
+    }
+
+    void IJsonOnDeserializing.OnDeserializing()
+    {
+        // Reading the saved values is not a change, and the ones that are missing have to be noticed.
+        _isLoading = true;
+        this.Id = Guid.Empty;
+        this.LastUpdated = default;
+    }
+
+    void IJsonOnDeserialized.OnDeserialized()
+    {
+        if (this.Id == Guid.Empty)
+        {
+            this.RenewId();
+        }
+
+        if (this.LastUpdated == default)
+        {
+            this.LastUpdated = this.DateAdded;
+            this.IsUpgraded = true;
+        }
+
+        _isLoading = false;
+    }
+
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        if (UserProperties.Contains(e.PropertyName))
+        {
+            this.MarkUpdated();
+        }
+
+        base.OnPropertyChanged(e);
+    }
+
+    private void MarkUpdated()
+    {
+        if (!_isLoading)
+        {
+            this.LastUpdated = DateTimeOffset.Now;
+        }
+    }
 
     private async void LoadIcon() => await this.LoadIconAsync(false);
 
@@ -462,7 +549,29 @@ public sealed class LaunchItem : ObservableObject
 
     private void Items_OnCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs? e)
     {
+        this.MarkUpdated();
         this.OnPropertyChanged(nameof(this.PreviewItems));
         this.OnPropertyChanged(nameof(this.Summary));
     }
+}
+
+/// <summary>
+/// Saves an item's ID. A value that is not a usable ID is read as an empty one, which the item then replaces.
+/// </summary>
+internal sealed class ItemIdJsonConverter : JsonConverter<Guid>
+{
+    public override bool HandleNull => true;
+
+    public override Guid Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.String)
+        {
+            return Guid.TryParse(reader.GetString(), out var id) ? id : Guid.Empty;
+        }
+
+        reader.Skip();
+        return Guid.Empty;
+    }
+
+    public override void Write(Utf8JsonWriter writer, Guid value, JsonSerializerOptions options) => writer.WriteStringValue(value);
 }

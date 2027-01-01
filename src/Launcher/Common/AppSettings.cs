@@ -78,7 +78,7 @@ public enum LauncherBackdrop
 /// <summary>
 /// Stores the launcher's items and preferences.
 /// </summary>
-public sealed class AppSettings : ObservableObject, IAppSettings
+public sealed class AppSettings : ObservableObject, IAppSettings, IJsonOnDeserialized
 {
     internal const int MinColumns = 5, MaxColumns = 10, MinRows = 3, MaxRows = 8, MinNameLines = 1, MaxNameLines = 3;
 
@@ -102,6 +102,29 @@ public sealed class AppSettings : ObservableObject, IAppSettings
     /// Gets or sets the items in the launcher, in the order they are shown.
     /// </summary>
     public ObservableCollection<LaunchItem> Items { get; set => field = value ?? []; } = [];
+
+    /// <summary>
+    /// Gets a value that indicates whether items received an ID or a date when they were read. Saving soon keeps those the
+    /// same the next time.
+    /// </summary>
+    [JsonIgnore]
+    internal bool HasUpgradedItems { get; private set; }
+
+    void IJsonOnDeserialized.OnDeserialized()
+    {
+        // An entry that was copied by hand in the file has the ID of the original.
+        var ids = new HashSet<Guid>();
+        foreach (var item in this.Items.SelectMany(x => x.Items.Prepend(x)))
+        {
+            if (!ids.Add(item.Id))
+            {
+                item.RenewId();
+                ids.Add(item.Id);
+            }
+
+            this.HasUpgradedItems |= item.IsUpgraded;
+        }
+    }
 
     public LauncherAnimation Animation { get; set => this.SetProperty(ref field, value); }
 

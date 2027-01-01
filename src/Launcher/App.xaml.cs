@@ -65,6 +65,12 @@ public partial class App : MosaicApp<AppSettings, LauncherViewModel>
         }
 
         base.OnStartup(e);
+        if (AppServices.GetRequiredService<AppSettings>().HasUpgradedItems)
+        {
+            // An item's ID must stay the same from now on, even if the launcher does not exit normally.
+            SaveAppSettings();
+        }
+
         AppServices.AddSingleton(new ScriptHost());
         _window = new MainWindow();
 
