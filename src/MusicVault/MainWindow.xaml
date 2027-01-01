@@ -900,7 +900,7 @@
                             Grid.Row="1"
                             Margin="0,4,0,0"
                             AutomationProperties.Name="Music Vault database"
-                            Background="{DynamicResource VaultInset}"
+                            Background="Transparent"
                             ConnectionString="{Binding DatabaseConnectionString}"
                             RefreshSchemaAfterQuery="False" />
                     </Grid>
@@ -922,7 +922,7 @@
                             Grid.Row="1"
                             Margin="0,4,0,0"
                             AutomationProperties.Name="Music Vault JavaScript editor"
-                            Background="{DynamicResource VaultInset}" />
+                            Background="{DynamicResource VaultCard}" />
                     </Grid>
 
                     <ScrollViewer

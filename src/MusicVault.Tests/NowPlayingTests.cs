@@ -104,6 +104,7 @@ public class NowPlayingTests
             Assert.False(palette.Contains(MosaicTheme.WindowBackgroundBrush));
             Assert.False(palette.Contains(MosaicTheme.ControlBackgroundBrush));
             Assert.Equal(theme != MosaicThemeMode.HighContrast, palette.Contains(MosaicTheme.AccentBrush));
+            Assert.Equal(theme != MosaicThemeMode.HighContrast, palette.Contains(MosaicTheme.SurfaceOpacity));
             Assert.All(new[] { "ArtAccent", "StageOnAccent", "StagePrimary", "StageSecondary", "StageTertiary", "StageHalo",
                 "StageThumb", "StageTrack", "VaultCard", "VaultInset", "VaultHover", "VaultSelected", "VaultLine",
                 "VaultShade", "VaultBar" }, key => Assert.IsType<SolidColorBrush>(palette[key]));

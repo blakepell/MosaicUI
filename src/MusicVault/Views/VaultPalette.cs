@@ -87,6 +87,9 @@ internal static class VaultPalette
         palette[MosaicTheme.ControlSeparatorBrush] = palette["VaultLine"];
         palette[MosaicTheme.SettingsItemSeparatorBrush] = palette["VaultLine"];
         palette[MosaicTheme.ButtonCornerRadius] = new CornerRadius(8);
+        // Tells controls that surfaces are translucent here, so the database explorer paints its tint only once.
+        palette[MosaicTheme.SurfaceOpacity] = 0.0;
+        palette["ToolBarHorizontalBackground"] = palette["VaultCard"];
 
         palette["Button.Static.Background"] = Tint(0.1);
         palette["Button.Static.Border"] = Brushes.Transparent;

@@ -319,7 +319,7 @@ namespace Mosaic.UI.Wpf.Controls
             nameof(FollowGlobalTheme),
             typeof(bool),
             typeof(SyntaxEditor),
-            new PropertyMetadata(true));
+            new PropertyMetadata(true, static (d, _) => ((SyntaxEditor)d).ApplyTheme()));
 
         /// <summary>
         /// Gets or sets a value indicating whether the editor automatically tracks
@@ -1410,6 +1410,11 @@ namespace Mosaic.UI.Wpf.Controls
         /// Resolves the Mosaic theme color tokens for the current <see cref="Theme"/> and applies them to
         /// the editor's background, foreground, line numbers, selection, current line, and border.
         /// </summary>
+        /// <remarks>
+        /// While the editor shows the global theme, its surface uses the theme's brushes through resource
+        /// references, so an application can override them for part of a window. An editor with a theme of its
+        /// own cannot, because the resources around it belong to a different theme.
+        /// </remarks>
         private void ApplyTheme()
         {
             var dictionary = GetThemeDictionary(this.Theme);
@@ -1427,8 +1432,19 @@ namespace Mosaic.UI.Wpf.Controls
             var hover = ResolveColor(dictionary, MosaicTheme.ControlHoverBackgroundColor, null, lineNumbers);
             var hyperLink = ResolveColor(dictionary, MosaicTheme.HyperLinkColor, MosaicTheme.HyperLinkHoverColor, Colors.CornflowerBlue);
 
-            this.Background = new SolidColorBrush(background);
-            this.Foreground = new SolidColorBrush(foreground);
+            if (this.FollowGlobalTheme && TryGetGlobalTheme() == this.Theme)
+            {
+                this.SetResourceReference(BackgroundProperty, MosaicTheme.ControlTextBackgroundBrush);
+                this.SetResourceReference(ForegroundProperty, MosaicTheme.ControlTextForegroundBrush);
+                this.SetResourceReference(BorderBrushProperty, MosaicTheme.ControlBorderBrush);
+            }
+            else
+            {
+                this.Background = new SolidColorBrush(background);
+                this.Foreground = new SolidColorBrush(foreground);
+                this.BorderBrush = new SolidColorBrush(border);
+            }
+
             this.LineNumbersForeground = new SolidColorBrush(lineNumbers);
 
             // A translucent selection keeps the underlying text legible while honoring the theme accent.
@@ -1442,7 +1458,6 @@ namespace Mosaic.UI.Wpf.Controls
             // No setting here for the hover color :/
             this.TextArea.TextView.LinkTextForegroundBrush = new SolidColorBrush(hyperLink);
 
-            this.BorderBrush = new SolidColorBrush(border);
             this.BorderThickness = new Thickness(1);
         }
 
